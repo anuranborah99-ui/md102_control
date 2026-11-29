@@ -58,7 +58,7 @@ Windows 10/11 already includes the C# compiler this project needs (.NET Framewor
 
 ### How releases are built
 
-`.github/workflows/build.yml` builds the exe on every push (download it from **Actions** → run → **Artifacts**). `.github/workflows/release.yml` builds it when a release is published and attaches `MD102Control.exe`, `MD102Control-vX.Y.Z.zip` and `MD102Control.exe.sha256` to that release. See [CHANGELOG.md](CHANGELOG.md) for every version.
+`.github/workflows/build.yml` builds the exe on every push (download it from **Actions** → run → **Artifacts**). Pushing a version tag (`git tag v2.3.0 && git push origin v2.3.0`, with `notes/v2.3.0.md` written first) runs `.github/workflows/release.yml`, which creates the release and attaches `MD102Control.exe`, `MD102Control-vX.Y.Z.zip` and `MD102Control.exe.sha256` to that release. See [CHANGELOG.md](CHANGELOG.md) for every version.
 
 > Windows SmartScreen may warn about an unsigned app the first time. Click **More info → Run anyway**. That's normal for a self-built exe.
 

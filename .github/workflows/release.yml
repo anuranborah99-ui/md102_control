@@ -1,55 +1,67 @@
 name: Release
 
-# Builds MD102Control.exe on a Windows runner whenever a release is published
-# (or on demand for an existing tag) and attaches the exe, a zip and a SHA-256.
+# Pushing a version tag (v*) creates the GitHub Release from notes/<tag>.md.
+# If the tag matches the app version in src/TrayApp.cs, MD102Control.exe is
+# built on a Windows runner and attached with a zip and a SHA-256 checksum.
+# Older tags are published as historical releases without binaries.
 on:
-  release:
-    types: [published]
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to build and attach to (e.g. v2.2.0)'
+        description: 'Existing tag to (re)build and attach to, e.g. v2.2.0'
         required: true
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+
 jobs:
-  build:
+  release:
     runs-on: windows-latest
     steps:
-      - name: Resolve tag
-        id: tag
-        shell: bash
-        run: |
-          if [ -n "${{ github.event.inputs.tag }}" ]; then echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT";
-          elif [ -n "${{ github.event.release.tag_name }}" ]; then echo "tag=${{ github.event.release.tag_name }}" >> "$GITHUB_OUTPUT";
-          else echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"; fi
-
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.tag.outputs.tag }}
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
 
-      - name: Build portable exe
-        shell: cmd
-        run: build.bat nopause
-
-      - name: Package
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item dist\MD102Control.exe out\
-          Compress-Archive -Path dist\MD102Control.exe, README.md, LICENSE, CHANGELOG.md -DestinationPath out\MD102Control-${{ steps.tag.outputs.tag }}.zip
-          (Get-FileHash out\MD102Control.exe -Algorithm SHA256).Hash | Out-File -Encoding ascii out\MD102Control.exe.sha256
-
-      - name: Attach to release
+      - name: Create release
+        id: rel
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          TAG="${{ steps.tag.outputs.tag }}"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            NOTES="notes/${TAG}.md"; [ -f "$NOTES" ] || NOTES=/dev/null
-            gh release create "$TAG" --title "MD102 Control ${TAG#v}" --notes-file "$NOTES"
+          V="${TAG#v}"
+          APP=$(grep -oE 'Version *= *"[0-9.]+"' src/TrayApp.cs | grep -oE '[0-9.]+' | head -1)
+          TITLE=$(python -c "import json;print(next(r['title'] for r in json.load(open('notes/releases.json')) if r['v']=='$V'))" 2>/dev/null || echo "")
+          cp "notes/$TAG.md" notes.md 2>/dev/null || echo "Release $V" > notes.md
+          if [ "$V" = "$APP" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"; LATEST=--latest
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"; LATEST=--latest=false
+            printf '\n---\n_Historical release notes. This tag points at the first public commit; download the [latest release](https://github.com/%s/releases/latest) to use the app._\n' "$GITHUB_REPOSITORY" >> notes.md
           fi
-          gh release upload "$TAG" out/* --clobber
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "MD102 Control $V${TITLE:+ - $TITLE}" --notes-file notes.md $LATEST
+          fi
+
+      - name: Build portable exe
+        if: steps.rel.outputs.build == 'true'
+        shell: cmd
+        run: build.bat nopause
+
+      - name: Package and attach
+        if: steps.rel.outputs.build == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item dist\MD102Control.exe out\
+          Compress-Archive -Path dist\MD102Control.exe, README.md, LICENSE, CHANGELOG.md -DestinationPath "out\MD102Control-$env:TAG.zip"
+          (Get-FileHash out\MD102Control.exe -Algorithm SHA256).Hash + "  MD102Control.exe" | Out-File -Encoding ascii out\MD102Control.exe.sha256
+          gh release upload $env:TAG (Get-ChildItem out).FullName --clobber
