@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MD102 Control releases</title>
+<style>
+/* VOICE work: a project's release notes, read by someone updating or fixing a build
+   IDEA a GitHub Releases page: tag + date rail on the left, one release card per version
+   PICTURE the release timeline itself, newest first, with Latest / Pre-release badges
+   COLOUR GitHub neutrals (white / #0d1117), blue links, green Latest, amber Pre-release
+   TYPE system UI stack like GitHub, monospace only for tags, paths and commands
+   LAYOUT laptop: rail 200px + card; phone: rail collapses into a line above each card */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1117);--ink:light-dark(#1f2328,#e6edf3);--muted:light-dark(#59636e,#9198a1);
+--line:light-dark(#d1d9e0,#3d444d);--panel:light-dark(#f6f8fa,#151b23);--link:light-dark(#0969da,#4493f8);
+--green:light-dark(#1a7f37,#3fb950);--greenbg:light-dark(#dafbe1,#12261e);--amber:light-dark(#9a6700,#d29922);--amberbg:light-dark(#fff8c5,#272115);
+--red:light-dark(#d1242f,#f85149);--codebg:light-dark(#eff1f3,#262c36);--chip:light-dark(#ddf4ff,#121d2f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code,.mono{font-family:ui-monospace,"Cascadia Mono",SFMono-Regular,Consolas,monospace;font-size:13.5px}
+code{background:var(--codebg);padding:.15em .4em;border-radius:6px;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+.top{border-bottom:1px solid var(--line);background:var(--panel)}
+.repo{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:18px 0 6px;font-size:20px}
+.repo b{font-weight:600}.repo .sep{color:var(--muted)}
+.tag-pub{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--muted)}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs a{flex:none;padding:10px 14px;color:var(--ink);border-bottom:2px solid transparent;font-size:14px}
+.tabs a:hover{text-decoration:none;background:var(--codebg);border-radius:6px 6px 0 0}
+.tabs a.on{border-bottom-color:#fd8c73;font-weight:600}
+.count{font-size:12px;background:var(--codebg);border-radius:999px;padding:0 7px;margin-left:6px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:28px 0 18px}
+h1{font-size:clamp(30px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.lede{color:var(--muted);margin:6px 0 0;max-width:62ch}
+.jump{display:flex;flex-wrap:wrap;gap:6px}
+.jump a{font-family:ui-monospace,Consolas,monospace;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--ink);background:var(--bg)}
+.jump a:hover{border-color:var(--link);text-decoration:none}
+.rel{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;padding:22px 0;border-top:1px solid var(--line)}
+.rail{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:8px;padding-top:6px}
+.rail .t{font-family:ui-monospace,Consolas,monospace;color:var(--ink);display:flex;align-items:center;gap:6px}
+.rail svg{flex:none}
+.card{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.card .in{padding:18px 22px}
+.title{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.title h2{margin:0;font-size:clamp(22px,2.6vw,30px);line-height:1.2;letter-spacing:-.01em}
+.badge{font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;border:1px solid currentColor;white-space:nowrap}
+.latest{color:var(--green);background:var(--greenbg)}.pre{color:var(--amber);background:var(--amberbg)}
+.meta{color:var(--muted);font-size:14px;margin:6px 0 4px}
+.sum{margin:12px 0 4px;font-size:16px}
+.card h3{font-size:16px;margin:18px 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.card ul{margin:0;padding-left:22px}.card li{margin:4px 0}
+.note{border-left:3px solid var(--amber);background:var(--amberbg);padding:10px 14px;border-radius:0 6px 6px 0;margin:14px 0 4px;font-size:15px}
+.assets{border-top:1px solid var(--line);background:var(--panel)}
+.assets summary{padding:12px 22px;cursor:pointer;font-weight:600;font-size:15px}
+.assets ul{list-style:none;margin:0;padding:0 22px 14px}
+.assets li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:9px 0;font-size:14px}
+.assets .muted{color:var(--muted)}
+.trouble{border-top:1px solid var(--line);margin-top:10px;padding:28px 0 60px}
+.trouble h2{font-size:clamp(24px,3vw,32px);margin:0 0 4px;letter-spacing:-.01em}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+.tools input{font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);flex:1 1 280px;min-height:44px}
+.tools input:focus,.filt button:focus-visible,summary:focus-visible,.copy:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.filt{display:flex;flex-wrap:wrap;gap:6px}
+.filt button{font:inherit;font-size:14px;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer}
+.filt button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qa{border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--bg)}
+.qa summary{list-style:none;cursor:pointer;padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary b{font-weight:600}
+.qa .cat{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.qa .body{padding:0 18px 16px;border-top:1px solid var(--line)}
+.qa .sym{color:var(--muted);margin:12px 0 8px;font-size:15px}
+.qa ol{margin:6px 0 0;padding-left:22px}.qa li{margin:4px 0}
+pre{position:relative;background:var(--codebg);border-radius:6px;padding:12px 14px;margin:10px 0 0;overflow-x:auto}
+pre code{background:none;padding:0}
+.copy{position:absolute;top:6px;right:6px;font:inherit;font-size:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:3px 8px;cursor:pointer;min-height:28px}
+.empty{color:var(--muted);padding:20px 0}
+.foot{border-top:1px solid var(--line);color:var(--muted);font-size:14px;padding:18px 0 40px}
+@media(max-width:760px){.rel{grid-template-columns:minmax(0,1fr);gap:10px}.rail{flex-direction:row;flex-wrap:wrap;gap:6px 16px;padding:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="repo">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c3.3 0 6 2.7 6 6v8c0 3.3-2.7 6-6 6s-6-2.7-6-6V8c0-3.3 2.7-6 6-6zM12 2v8"/></svg>
+      <a href="./">anuranborah99-ui</a><span class="sep">/</span><b><a href="https://github.com/anuranborah99-ui/md102_control">md102_control</a></b><span class="tag-pub">Open source · MIT</span>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#releases" class="on">Releases<span class="count" id="relCount">12</span></a>
+      <a href="#troubleshooting">Troubleshooting<span class="count" id="qaCount">0</span></a>
+      <a href="#upgrade">Updating</a>
+      <a href="./">App page</a>
+      <a href="https://github.com/anuranborah99-ui/md102_control/releases/latest/download/MD102Control.exe">Download exe</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="releases">
+    <div class="head">
+      <div>
+        <h1>Releases</h1>
+        <p class="lede">Every version of MD102 Control, the open-source companion app for the ASUS Wireless Mouse MD102, from the first build to the 2.0 redesign. Newest first.</p>
+      </div>
+      <nav class="jump" id="jump" aria-label="Jump to version"></nav>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section class="trouble" id="troubleshooting">
+    <h2>Troubleshooting</h2>
+    <p class="lede">Problems that have actually come up while building and using MD102 Control, and how to fix each one.</p>
+    <div class="tools">
+      <label for="q" class="mono" style="position:absolute;left:-9999px">Search problems</label>
+      <input id="q" type="search" placeholder="Search, e.g. CS0101, battery, still running" autocomplete="off">
+      <div class="filt" id="filt" role="group" aria-label="Filter by area"></div>
+    </div>
+    <div id="qa"></div>
+    <div class="empty" id="none" hidden>No matching problem. Try fewer words, or send the build output or %TEMP%\MD102Control-error.log.</div>
+
+    <h2 id="upgrade" style="margin-top:36px">Updating to a new version</h2>
+    <ol>
+      <li>Download the new <code>MD102Control.zip</code> and extract it. Extracting into a fresh folder is cleanest.</li>
+      <li>Double-click <code>build.bat</code>. Since 1.2.1 it closes a running copy for you (settings saved, Windows mouse settings restored), and since 2.0.0 it deletes files older versions left behind.</li>
+      <li>Run <code>dist\MD102Control.exe</code>. Since 1.1.0 your settings carry over from <code>%APPDATA%\MD102Control</code>, wherever the new exe lives.</li>
+    </ol>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">MD102 Control is not made by, endorsed by or affiliated with ASUS. All releases dated 29 Nov 2026 (IST). Downloads are on the <a href="https://github.com/anuranborah99-ui/md102_control/releases">GitHub releases</a> page; you can also build any version with <code>build.bat</code>.</div>
+</footer>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+const releases = [
+ {
+  "v": "2.2.0",
+  "time": "23:30",
+  "title": "Office sideways scrolling via SmallScroll; lean engine",
+  "sum": "Sideways scrolling in Excel, Word and PowerPoint confirmed working. Per-app profile code removed and the hot paths made allocation-free. 6,385 lines of C# + 365 lines of XAML.",
+  "sections": {
+   "Fixed": [
+    "Sideways scrolling in Office: `EXCEL`, `WINWORD` and `POWERPNT` now receive `ActiveWindow.SmallScroll(Down, Up, ToRight, ToLeft)` through late-bound IDispatch (`Marshal.GetActiveObject(\"Excel.Application\" | \"Word.Application\" | \"PowerPoint.Application\")` + `Type.InvokeMember`). Excel: 2 columns per notch, Word/PowerPoint: 3 steps. The RCW is cached and released on any COM failure (cell edit mode, Office closed, elevated Office), then `WM_HSCROLL` is used as fallback."
+   ],
+   "Added": [
+    "`InputSender.LastSideways` diagnostic (process name, window class via `GetClassName`, method used, direction), shown on the Scrolling page and refreshed every 2 s."
+   ],
+   "Performance": [
+    "`LowLevelMouseProc` takes `ref MSLLHOOKSTRUCT` and `CallNextHookEx` has a matching `ref` overload: no `Marshal.PtrToStructure` boxing for each of the hundreds of mouse events per second.",
+    "Foreground changes no longer call `SystemParametersInfo`; `EVENT_SYSTEM_FOREGROUND` only updates `MouseEngine.CurrentApp` for the per-app click stat.",
+    "Window `DispatcherTimer`s (test-area 150 ms, refresh 2 s) start and stop with `IsVisibleChanged` instead of running for the life of the window.",
+    "The WPF window is closed and released (`GC.Collect()`) after 2 minutes hidden in the tray; recreated on demand.",
+    "Playground redraw skipped when a signature of all displayed values is unchanged.",
+    "Stats file written only when `StatsCollector.TakeDirty()` reports a change (was every 60 s unconditionally).",
+    "Battery scan enumerates the `BTHLE` device tree first; the full `DIGCF_ALLCLASSES` walk is only a fallback."
+   ],
+   "Removed": [
+    "Profile picker, App profiles page, copy-to-all banner, `Profile.MatchesApp`, `AppSettings.UseAppProfiles`, `MainWindow.Prompt`, running-app menu, tray \"Profile\" item, `Ui.Stack`."
+   ],
+   "Files": [
+    "`src/InputSender.cs`",
+    "`src/MouseEngine.cs`",
+    "`src/Native.cs`",
+    "`src/Stats.cs`",
+    "`src/Battery.cs`",
+    "`src/TrayApp.cs`",
+    "`src/Settings.cs`",
+    "`src/UI/MainWindow.cs`",
+    "`src/UI/Pages.cs`",
+    "`src/UI/Playground.cs`",
+    "`src/UI/Ui.cs`"
+   ]
+  },
+  "assets": [
+   "MD102Control.zip (source)"
+  ],
+  "status": "latest"
+ },
+ {
+  "v": "2.1.0",
+  "time": "23:20",
+  "title": "One settings set for every app",
+  "sum": "Per-app profile switching disabled: the engine always uses the Default profile.",
+  "sections": {
+   "Breaking": [
+    "`TrayApp.UpdateActiveProfile()` always resolves to `Settings.Profiles[0]`; app profiles are no longer matched against the foreground process."
+   ],
+   "Changed": [
+    "`Profile.PassThrough` is forced to `false` on the active set (a per-app concept)."
+   ],
+   "Upgrade": [
+    "Existing app profiles stay in `MD102Control.settings.xml` untouched (ignored). Anything configured only in an app profile must be set again under Default."
+   ],
+   "Files": [
+    "`src/TrayApp.cs`",
+    "`src/UI/MainWindow.cs`",
+    "`src/UI/Pages.cs`",
+    "`src/UI/Playground.cs`",
+    "`src/Settings.cs`"
+   ]
+  },
+  "assets": [
+   "MD102Control.zip (source)"
+  ]
+ },
+ {
+  "v": "2.0.3",
+  "time": "23:15",
+  "title": "Global sideways switches; Shift released during HWHEEL injection",
+  "sum": "Sideways scrolling moved from per-profile to global settings.",
+  "sections": {
+   "Changed": [
+    "New `AppSettings.SidewaysWithShift` and `AppSettings.ReverseSideways`, pushed to `MouseEngine.ShiftSideways` / `ReverseSideways` (volatile). One-time migration guarded by `AppSettings.SidewaysMigrated`: enabled if any profile had `ShiftHorizontal` / `ReverseHorizontal`."
+   ],
+   "Fixed": [
+    "With Shift physically held, injected `MOUSEEVENTF_HWHEEL` reached apps as Shift + horizontal wheel. `SidewaysWheel()` now sends `KEYUP VK_LSHIFT/VK_RSHIFT`, the HWHEEL notches and `KEYDOWN` again in a single `SendInput` batch, only for the Shift keys `GetAsyncKeyState` reports down."
+   ],
+   "Files": [
+    "`src/InputSender.cs`",
+    "`src/MouseEngine.cs`",
+    "`src/Settings.cs`",
+    "`src/TrayApp.cs`",
+    "`src/UI/Pages.cs`",
+    "`src/UI/Playground.cs`"
+   ]
+  },
+  "assets": [
+   "MD102Control.zip (source)"
+  ]
+ },
+ {
+  "v": "2.0.2",
+  "time": "23:05",
+  "title": "Delta-proportional WPF scrolling; WM_HSCROLL path; MD102 drawing",
+  "sum": "Three fixes after the first 2.0 build ran.",
+  "sections": {
+   "Fixed": [
+    "WPF `ScrollViewer` scrolls one fixed step per `MouseWheel` event regardless of `Delta`, so smooth scrolling (about 7 sub-notch events per notch) scrolled about 7x. A window-level `PreviewMouseWheel` handler now scrolls the nearest scrollable `ScrollViewer` by `Delta / 120 x WheelScrollLines x 16 px` (one viewport when `WheelScrollLines == -1`).",
+    "Office ignored `WM_MOUSEHWHEEL`. `InputSender.Sideways()` posts `WM_HSCROLL` (`SB_LINELEFT` / `SB_LINERIGHT`) to the `WindowFromPoint` target for processes in `AppSettings.ClassicSidewaysApps`, accumulating partial deltas to whole notches. (Superseded for Office by `SmallScroll` in 2.2.0.)"
+   ],
+   "Added": [
+    "`AppSettings.ClassicSidewaysApps` (default `EXCEL, WINWORD, POWERPNT, OUTLOOK, ONENOTE, MSACCESS, VISIO`). `ScrollLeft` / `ScrollRight` actions and auto-scroll route through `Sideways()`."
+   ],
+   "Changed": [
+    "Buttons/Gestures test pad redrawn as a right-handed ergonomic body with wheel ring and labelled side buttons."
+   ],
+   "Files": [
+    "`src/InputSender.cs`",
+    "`src/MouseEngine.cs`",
+    "`src/Native.cs`",
+    "`src/Settings.cs`",
+    "`src/UI/MainWindow.cs`",
+    "`src/UI/TestPads.cs`"
+   ]
+  },
+  "assets": [
+   "MD102Control.zip (source)"
+  ]
+ },
+ {
+  "v": "2.0.1",
+  "time": "22:45",
+  "title": "Reverse sideways direction",
+  "sum": "Per-profile switch to flip horizontal scrolling.",
+  "sections": {
+   "Added": [
+    "`Profile.ReverseHorizontal`. Native `WM_MOUSEHWHEEL` events (touchpads, tilt wheels) are swallowed and re-emitted negated when set."
+   ],
+   "Changed": [
+    "For Shift + wheel the sideways sign is now taken from the physical delta, no longer from the `ReverseScroll`-adjusted one."
+   ],
+   "Files": [
+    "`src/MouseEngine.cs`",
+    "`src/Native.cs`",
+    "`src/Settings.cs`",
+    "`src/UI/Pages.cs`",
+    "`src/UI/Playground.cs`"
+   ]
+  },
+  "assets": [
+   "MD102Control.zip (source)"
+  ]
+ },
+ {
+  "v": "2.0.0",
+  "time": "22:28",
+  "title": "WPF rewrite: Playground, local stats, test mode",
+  "sum": "The UI moved from WinForms to WPF (built in code, no XAML compiler). Still compiled by the .NET Framework 4.8 `csc.exe`.",
+  "sections": {
+   "Breaking": [
+    "Message loop is now `System.Windows.Application.Run()` (`ShutdownMode.OnExplicitShutdown`) with `DispatcherSynchronizationContext`; WinForms is only used for `NotifyIcon`. `src/MainForm.cs` removed.",
+    "Build needs WPF references: `/lib:%FW%\\WPF`, `PresentationFramework`, `PresentationCore`, `WindowsBase`, `System.Xaml`; sources read as UTF-8 via `/codepage:65001`."
+   ],
+   "Added": [
+    "Theme: `ui/Theme.xaml` ResourceDictionary embedded with `/resource:...,MD102Control.Theme.xaml` and loaded by `XamlReader.Load`; on failure the app runs unstyled and logs to `%TEMP%\\MD102Control-error.log`.",
+    "Stats: `StatsCollector` fed from the hook thread under one lock; `MD102Control.stats.xml` (31 days kept, top-N lists capped at 200 names, mirrored to `%APPDATA%`). Pointer travel in metres from `GetDeviceCaps(HORZSIZE) / HORZRES`. Battery days-left: least-squares slope over daily readings since the last jump of 15+ points.",
+    "Test mode: `MouseEngine.SetTestArea(hwnd, rect)`; `InTest()` = pointer inside rect and `GetAncestor(WindowFromPoint(pt), GA_ROOT) == hwnd`. Actions raise `TestAction` / `TestScroll` instead of `SendInput`; a kept side-button press also swallows its release.",
+    "Playground: 2100 x 1150 `Canvas` in a `ScrollViewer` with `ScaleTransform` layout zoom 0.5-1.6, drag-to-pan, draggable cards persisted to `AppSettings.Cards`.",
+    "Dark title bar via `DwmSetWindowAttribute(20 / 19)`; `WM_MOUSEHWHEEL` handled through an `HwndSource` hook (WPF has no horizontal wheel event)."
+   ],
+   "Changed": [
+    "`build.bat` deletes leftover `src\\MainForm.cs` (avoids CS0101) and polls for the old process 6 x 2 s."
+   ],
+   "Files": [
+    "`src/UI/*.cs (new)`",
+    "`ui/Theme.xaml (new)`",
+    "`src/Stats.cs (new)`",
+    "`src/TrayApp.cs`",
+    "`src/Program.cs`",
+    "`src/MouseEngine.cs`",
+    "`build.bat`"
+   ]
+  },
+  "assets": [
+   "MD102Control.zip (source)"
+  ]
+ },
+ {
+  "v": "1.3.0",
+  "time": "21:05",
+  "title": "Scroll multiplier, acceleration, auto-scroll, precision, long-press, debounce",
+  "sum": "Eight features from common requests for X-Mouse Button Control, Logitech Options+ and Mac Mouse Fix.",
+  "sections": {
+   "Added": [
+    "`ActionType` values `ScrollLeft`, `ScrollRight` (`MOUSEEVENTF_HWHEEL`), `AutoScroll`, `PrecisionHold`, `PrecisionToggle`.",
+    "`Profile.ScrollSpeedPercent` (25-1000) multiplies each delta. `ScrollAcceleration`: streak grows on inter-notch gaps under 60 ms, resets over 150 ms or on direction change; factor `min(1 + 1.5 x strength, 1 + 0.15 x strength x streak)`.",
+    "Shift + wheel to `MOUSEEVENTF_HWHEEL`, detected with `GetAsyncKeyState(VK_SHIFT)` inside the hook.",
+    "Auto-scroll: 15 ms timer, 12 px dead zone, 0.4 wheel units per px per tick; any button-down ends it and is swallowed together with its matching up (`msg + 1`).",
+    "Precision mode overrides `SPI_SETMOUSESPEED` with `AppSettings.PrecisionSpeed` while active.",
+    "Long-press: `MSLLHOOKSTRUCT.time` difference of at least `LongPressMs` (default 500) between down and up.",
+    "Debounce: a second `WM_LBUTTONDOWN` / `WM_RBUTTONDOWN` within `DebounceMs` of the previous up is swallowed with its up."
+   ],
+   "Changed": [
+    "`WheelBurst()` re-emits totals as 120-unit notches plus remainder, so apps that ignore delta magnitude still travel the right distance."
+   ],
+   "Files": [
+    "`src/MouseEngine.cs`",
+    "`src/InputSender.cs`",
+    "`src/Settings.cs`",
+    "`src/TrayApp.cs`",
+    "`src/MainForm.cs`"
+   ]
+  },
+  "assets": [
+   "MD102Control.zip (source)"
+  ]
+ },
+ {
+  "v": "1.2.1",
+  "time": "20:25",
+  "title": "--exit command; build.bat closes the running copy",
+  "sum": "Fixes CS0016 (output file locked) during rebuilds.",
+  "sections": {
+   "Added": [
+    "`MD102Control.exe --exit`: sets named event `MD102Control_Exit_v1`; the running instance waits on it with `WaitHandle.WaitAny` and calls `ExitApp()` (settings saved, SPI state restored)."
+   ],
+   "Changed": [
+    "`build.bat` checks `tasklist`, runs `--exit`, waits, then prompts."
+   ],
+   "Files": [
+    "`src/Program.cs`",
+    "`src/TrayApp.cs`",
+    "`build.bat`"
+   ]
+  },
+  "assets": [
+   "MD102Control.zip (source)"
+  ]
+ },
+ {
+  "v": "1.2.0",
+  "time": "20:20",
+  "title": "XBUTTON1 / XBUTTON2 support",
+  "sum": "The MD102 has Back and Forward side buttons, which earlier versions missed.",
+  "sections": {
+   "Added": [
+    "`WM_XBUTTONDOWN` / `WM_XBUTTONUP` handling (`HIWORD(mouseData)`: 1 = Back, 2 = Forward). Unmapped buttons are passed straight to `CallNextHookEx`.",
+    "Profile fields `BackButton`, `ForwardButton`, `BackHoldScroll`, `ForwardHoldScroll` and their up/down bindings."
+   ],
+   "Files": [
+    "`src/MouseEngine.cs`",
+    "`src/Native.cs`",
+    "`src/Settings.cs`",
+    "`src/MainForm.cs`"
+   ]
+  },
+  "assets": [
+   "MD102Control.zip (source)"
+  ]
+ },
+ {
+  "v": "1.1.0",
+  "time": "20:18",
+  "title": "Settings carry-over and import/export",
+  "sum": "Updating no longer loses settings.",
+  "sections": {
+   "Added": [
+    "Every save also writes `%APPDATA%\\MD102Control\\MD102Control.settings.xml`; a new exe without a local file loads it and sets `SettingsStore.CarriedOver` (tray notice).",
+    "Export / Import (`SettingsStore.WriteFile` / `ReadFile`); import copies public fields into the live `AppSettings` by reflection so the engine keeps its reference."
+   ],
+   "Upgrade": [
+    "From 1.0.x copy `MD102Control.settings.xml` from the old `dist` folder once."
+   ],
+   "Files": [
+    "`src/Settings.cs`",
+    "`src/TrayApp.cs`",
+    "`src/MainForm.cs`"
+   ]
+  },
+  "assets": [
+   "MD102Control.zip (source)"
+  ]
+ },
+ {
+  "v": "1.0.1",
+  "time": "20:10",
+  "title": "Persist wheel lines; commit typed numbers",
+  "sum": null,
+  "sections": {
+   "Fixed": [
+    "`SPI_SETWHEELSCROLLLINES` now uses `SPIF_UPDATEINIFILE | SPIF_SENDCHANGE`: Chromium and WinUI read `HKCU\\Control Panel\\Desktop\\WheelScrollLines`, so a session-only change was ignored. The original value is still restored on exit.",
+    "`NumericUpDown` commits on `KeyUp` by reading `.Value` (forces `ValidateEditText`)."
+   ],
+   "Files": [
+    "`src/WindowsMouse.cs`",
+    "`src/Native.cs`",
+    "`src/MainForm.cs`"
+   ]
+  },
+  "assets": [
+   "MD102Control.zip (source)"
+  ]
+ },
+ {
+  "v": "1.0.0",
+  "time": "19:55",
+  "title": "Initial release",
+  "sum": "Portable tray app, C# 5 + WinForms, compiled with the `csc.exe` that ships with Windows.",
+  "sections": {
+   "Added": [
+    "`WH_MOUSE_LL` hook on a dedicated thread with its own `GetMessage` loop; events flagged `LLMHF_INJECTED` are ignored to avoid feedback loops. Output through `SendInput`, tagged with `dwExtraInfo = 0x4D443130`.",
+    "Pointer: `SPI_SETMOUSESPEED` (1-20) and `SPI_SETMOUSE` acceleration triple `{6,10,1}` / `{0,0,0}`. Writes use `SPIF_SENDCHANGE` only; the state is snapshotted on start and restored on exit.",
+    "Scrolling: lines per notch (`-1` = `WHEEL_PAGESCROLL`), reverse by negating `HIWORD(mouseData)`, smooth scrolling as ease-out re-emission on a 10 ms timer that preserves the total delta.",
+    "40 `ActionType`s; `Shortcut.Parse` maps text to VK codes and sets `KEYEVENTF_EXTENDEDKEY` for navigation and media keys; Lock uses `LockWorkStation`.",
+    "Gestures from the `WM_MBUTTONDOWN` to `WM_MBUTTONUP` displacement (default 60 px); hold-to-scroll on wheel and right button, with right-drag handed back after 10 px.",
+    "Per-app profiles via `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`; Store apps resolved through `ApplicationFrameHost` child windows.",
+    "Battery: `SetupDiGetDevicePropertyW` with `DEVPKEY_Bluetooth_Battery` `{104EA319-6EE2-4701-BD47-8DDBF425BBE5},2`, polled every 5 min off the UI thread.",
+    "Settings via `XmlSerializer` next to the exe (fallback `%APPDATA%`); `.github/workflows/build.yml` builds on `windows-latest`."
+   ],
+   "Files": [
+    "`src/*.cs`",
+    "`build.bat`",
+    "`assets/app.manifest`",
+    "`assets/app.ico`"
+   ]
+  },
+  "assets": [
+   "MD102Control.zip (source)"
+  ]
+ }
+];
+
+const tags = {latest:'<span class="badge latest">Latest</span>', pre:'<span class="badge pre">Pre-release</span>'};
+const tagIcon = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1 7.8V2.8A1.8 1.8 0 0 1 2.8 1h5a1.8 1.8 0 0 1 1.3.5l5.4 5.4a1.8 1.8 0 0 1 0 2.5l-5 5a1.8 1.8 0 0 1-2.5 0L1.5 9.1A1.8 1.8 0 0 1 1 7.8Zm1.5 0 5.5 5.4 5-5-5.4-5.5h-5Zm2.8-3.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></svg>';
+
+const id = v => 'v' + v.replace(/\./g, '-');
+document.getElementById('relCount').textContent = releases.length;
+document.getElementById('jump').innerHTML = releases.map(r => `<a href="#${id(r.v)}">v${esc(r.v)}</a>`).join('');
+document.getElementById('list').innerHTML = releases.map(r => `
+  <article class="rel" id="${id(r.v)}">
+    <div class="rail">
+      <span>29 Nov 2026 · ${esc(r.time)}</span>
+      <span class="t">${tagIcon}v${esc(r.v)}</span>
+    </div>
+    <div class="card">
+      <div class="in">
+        <div class="title"><h2>v${esc(r.v)}: ${esc(r.title)}</h2>${r.status ? tags[r.status] : ''}</div>
+        ${r.sum ? `<p class="sum">${fmt(r.sum)}</p>` : ''}
+        ${r.note ? `<div class="note">${fmt(r.note)}</div>` : ''}
+        ${Object.entries(r.sections).map(([h, items]) => `<h3>${esc(h)}</h3><ul>${items.map(i => `<li>${fmt(i)}</li>`).join('')}</ul>`).join('')}
+      </div>
+      ${r.assets ? `<details class="assets"${r.status ? ' open' : ''}><summary>Assets <span class="count">${r.assets.length}</span></summary><ul>${r.assets.map(a => `<li><span class="mono">${esc(a)}</span><span class="muted">shared in chat</span></li>`).join('')}</ul></details>` : ''}
+    </div>
+  </article>`).join('');
+
+const problems = [
+  { cat:'Building', t:'error CS0101: namespace already contains a definition for ActionPicker',
+    s:'Build fails, pointing at `src\\UI\\Ui.cs` and `src\\MainForm.cs`.',
+    c:'Version 2.0.0 was extracted on top of an older folder. The old `MainForm.cs` is no longer used but still gets compiled.',
+    f:['Delete `src\\MainForm.cs` and run `build.bat` again.','Or use the newest `build.bat`, which removes it automatically.'],
+    cmd:'del /q src\\MainForm.cs' },
+  { cat:'Building', t:'error CS0016: Could not write to output file ... being used by another process',
+    s:'Build fails because `dist\\MD102Control.exe` is locked.',
+    c:'MD102 Control is still running from that file.',
+    f:['Right-click the MD102 Control icon near the clock (it may be under the ^ arrow) and choose Exit.','Run `build.bat` again. Since 1.2.1 it tries to close the app itself first.'] },
+  { cat:'Building', t:'"MD102 Control is still running. Right-click its icon ... press any key"',
+    s:'`build.bat` asks you to exit the app by hand.',
+    c:'The copy that is running is older than 1.2.1 and does not understand the close request, or it took longer than the wait.',
+    f:['Exit from the tray icon, then press any key in the build window.','From 2.0.0 the script waits up to 12 seconds, so this should be rare.'] },
+  { cat:'Building', t:'"Could not find csc.exe from .NET Framework 4"',
+    s:'`build.bat` stops before compiling.',
+    c:'The .NET Framework 4.8 feature is switched off (rare on Windows 11).',
+    f:['Open "Turn Windows features on or off".','Tick ".NET Framework 4.8 Advanced Services", press OK, then run `build.bat` again.'] },
+  { cat:'Building', t:'Any other compile error after updating',
+    s:'Errors like CS0103 or CS0246 that name a file in `src`.',
+    c:'Usually a mix of old and new files, or a bug in a new version.',
+    f:['Extract the zip into a fresh, empty folder and build there.','If it still fails, copy all of the build output and send it, so it can be fixed in one pass.'] },
+  { cat:'Running', t:'Windows protected your PC (SmartScreen)',
+    s:'A blue warning appears the first time you run the exe.',
+    c:'The exe is built on your PC and is not code-signed.',
+    f:['Click More info, then Run anyway. It only asks once per exe.'] },
+  { cat:'Running', t:'The window looks plain or unstyled (2.0)',
+    s:'Default grey Windows controls instead of the dark Material look.',
+    c:'The embedded theme failed to load; the app keeps working without it.',
+    f:['Check that `ui\\Theme.xaml` exists next to `build.bat` and rebuild.','Send `%TEMP%\\MD102Control-error.log`, which records the theme error.'] },
+  { cat:'Running', t:'"Couldn\'t start the mouse hook"',
+    s:'A tray notice says buttons, gestures and scrolling tricks won\'t work.',
+    c:'Windows refused the low-level mouse hook, often because of security software.',
+    f:['Exit and start the app again.','Try right-clicking the exe and choosing Run as administrator.','Pointer speed and other Windows mouse settings still apply either way.'] },
+  { cat:'Running', t:'"Something went wrong, but MD102 Control is still running"',
+    s:'An error box appears but the app keeps going.',
+    c:'An unexpected error was caught and logged.',
+    f:['Open `%TEMP%\\MD102Control-error.log` and send the newest entry.'] },
+  { cat:'Mouse', t:'Buttons or gestures do nothing in one program',
+    s:'Remaps work everywhere except a specific window.',
+    c:'That program runs as administrator, and UIPI blocks `SendInput` from a lower-integrity process.',
+    f:['Run MD102 Control as administrator too.'] },
+  { cat:'Mouse', t:'Nothing happens when I press buttons on the test pad',
+    s:'Back does not go back and shortcuts do not fire inside the test pad.',
+    c:'That is test mode working as designed: actions are shown, never run.',
+    f:['Read the "would do" line under the pad. Move the pointer outside the pad to use buttons normally.'] },
+  { cat:'Mouse', t:'Lines per wheel notch makes no difference',
+    s:'Scrolling distance does not change in Chrome, Edge or Windows 11 apps.',
+    c:'Versions before 1.0.1 only changed the setting for the session, which those apps ignore.',
+    f:['Update to 1.0.1 or later.','Restart any app that was already open; some read the value only at start.'] },
+  { cat:'Mouse', t:'Sideways scrolling does nothing in Excel or Word',
+    s:'Shift + wheel scrolls sideways elsewhere, but not in Office.',
+    c:'Office ignores `WM_MOUSEHWHEEL`, and `WM_HSCROLL` is unreliable in Excel.',
+    f:['Update to 2.2.0: Excel, Word and PowerPoint then use Office\'s own `ActiveWindow.SmallScroll`.','Check "Last sideways scroll" on the Scrolling page: it names the process, window class and method used.','Another program with the same problem: add its process name to "Apps that need classic sideways scrolling".','Word only scrolls sideways when the page is wider than the window.'] },
+  { cat:'Running', t:'Lists inside MD102 Control scroll far too fast',
+    s:'One notch flies down a whole settings page.',
+    c:'Before 2.0.2, the window treated every small wheel step as a full notch, so smooth scrolling multiplied it.',
+    f:['Update to 2.0.2 or later. In-app scrolling then follows your lines per notch and scroll speed.'] },
+  { cat:'Mouse', t:'Smooth scrolling is far too fast in one program',
+    s:'One older app or game jumps several pages per notch.',
+    c:'It treats every small wheel step as a full notch.',
+    f:['Turn smooth scrolling off on the Scrolling page.'] },
+  { cat:'Mouse', t:'My touchpad scrolls backwards too',
+    s:'Reverse or smooth scrolling also affects the laptop touchpad.',
+    c:'Windows does not tell apps which mouse moved, so settings apply to every pointing device.',
+    f:['Turn the setting off while using the touchpad.'] },
+  { cat:'Mouse', t:'Can\'t change DPI in the app',
+    s:'There is no DPI slider.',
+    c:'The MD102 stores DPI inside the mouse and ASUS publishes no way for software to change it.',
+    f:['Hold the left button and the wheel together for 3 seconds. The light blinks white 1, 2 or 3 times for 800, 1000 or 1600.','Use Pointer speed for finer steps.'] },
+  { cat:'Battery', t:'Battery says "mouse not found"',
+    s:'No battery percentage in the tray or Battery page.',
+    c:'The mouse is not paired over Bluetooth, or the name to look for does not match.',
+    f:['Slide the switch underneath to Bluetooth, hold the pairing button for 3 seconds, and add "ASUS MD102" in Settings > Bluetooth & devices.','Check "Bluetooth name to look for" on the Battery page (default MD102).'] },
+  { cat:'Battery', t:'Battery says "not reported"',
+    s:'The mouse is found but has no percentage.',
+    c:'Battery level only comes through Bluetooth; the 2.4 GHz USB dongle does not report it. Right after pairing, Windows may need a minute.',
+    f:['Use Bluetooth mode, move the mouse, then press Check now.'] },
+  { cat:'Battery', t:'"Days left" keeps saying it is still learning',
+    s:'No estimate on the Playground or Battery page.',
+    c:'It needs at least three daily readings over three or more days since the last battery change.',
+    f:['Leave the app running in the tray for a few days.'] },
+  { cat:'Updating', t:'My settings were lost after updating',
+    s:'A new build starts with default settings.',
+    c:'Carry-over started in 1.1.0. A first update from 1.0.x has nothing to carry yet.',
+    f:['Copy `MD102Control.settings.xml` from the old `dist` folder into the new one, once.','Or use Import on the General page with an exported file.'] },
+  { cat:'Updating', t:'Playground stats are all zero',
+    s:'Cards show 0 clicks and no history.',
+    c:'Stats started in 2.0.0, may be switched off, or were reset.',
+    f:['Check "Count usage for the Playground" on the General page. Numbers fill in as you use the mouse.'] }
+];
+
+document.getElementById('qaCount').textContent = problems.length;
+const cats = ['All', ...new Set(problems.map(p => p.cat))];
+let cat = 'All';
+const filt = document.getElementById('filt');
+filt.innerHTML = cats.map(c => `<button type="button" data-c="${esc(c)}" class="${c === cat ? 'on' : ''}" aria-pressed="${c === cat}">${esc(c)}</button>`).join('');
+
+const box = document.getElementById('qa');
+const none = document.getElementById('none');
+const q = document.getElementById('q');
+const render = () => {
+  const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = problems.filter(p => (cat === 'All' || p.cat === cat) &&
+    words.every(w => [p.t, p.s, p.c, ...p.f, p.cmd || ''].join(' ').toLowerCase().includes(w)));
+  box.innerHTML = hits.map((p, i) => `
+    <details class="qa"${words.length && i < 3 ? ' open' : ''}>
+      <summary><b>${fmt(p.t)}</b><span class="cat">${esc(p.cat)}</span></summary>
+      <div class="body">
+        <p class="sym">${fmt(p.s)}</p>
+        <p style="margin:0 0 6px"><b>Why:</b> ${fmt(p.c)}</p>
+        <b>Fix</b>
+        <ol>${p.f.map(x => `<li>${fmt(x)}</li>`).join('')}</ol>
+        ${p.cmd ? `<pre><code>${esc(p.cmd)}</code><button class="copy" type="button" data-cmd="${esc(p.cmd)}">Copy</button></pre>` : ''}
+      </div>
+    </details>`).join('');
+  none.hidden = hits.length > 0;
+};
+filt.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  cat = b.dataset.c;
+  for (const x of filt.querySelectorAll('button')) { const on = x.dataset.c === cat; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }
+  render();
+});
+q.addEventListener('input', render);
+box.addEventListener('click', async e => {
+  const b = e.target.closest('.copy'); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.cmd); b.textContent = 'Copied'; }
+  catch (err) { b.textContent = 'Select and copy'; }
+  setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+});
+render();
+}
+</script>
+</body>
+</html>

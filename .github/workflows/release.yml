@@ -1,0 +1,55 @@
+name: Release
+
+# Builds MD102Control.exe on a Windows runner whenever a release is published
+# (or on demand for an existing tag) and attaches the exe, a zip and a SHA-256.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and attach to (e.g. v2.2.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Resolve tag
+        id: tag
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.tag }}" ]; then echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT";
+          elif [ -n "${{ github.event.release.tag_name }}" ]; then echo "tag=${{ github.event.release.tag_name }}" >> "$GITHUB_OUTPUT";
+          else echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+
+      - name: Build portable exe
+        shell: cmd
+        run: build.bat nopause
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item dist\MD102Control.exe out\
+          Compress-Archive -Path dist\MD102Control.exe, README.md, LICENSE, CHANGELOG.md -DestinationPath out\MD102Control-${{ steps.tag.outputs.tag }}.zip
+          (Get-FileHash out\MD102Control.exe -Algorithm SHA256).Hash | Out-File -Encoding ascii out\MD102Control.exe.sha256
+
+      - name: Attach to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.tag.outputs.tag }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            NOTES="notes/${TAG}.md"; [ -f "$NOTES" ] || NOTES=/dev/null
+            gh release create "$TAG" --title "MD102 Control ${TAG#v}" --notes-file "$NOTES"
+          fi
+          gh release upload "$TAG" out/* --clobber

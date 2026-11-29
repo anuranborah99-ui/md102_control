@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MD102 Control: free app for the ASUS Wireless Mouse MD102</title>
+<meta name="description" content="Free, open-source, portable Windows 11 app for the ASUS Wireless Mouse MD102: button remapping, gestures, sideways scrolling everywhere (including Excel and Word), smooth scrolling, battery and usage stats.">
+<style>
+:root{color-scheme:dark;
+--bg:#0f1115;--surf:#171a21;--surf2:#1e222b;--line:#2c313c;--ink:#e6e8ee;--muted:#9aa1ad;
+--pri:#a8c7fa;--onpri:#062e6f;--pricon:#284777;--acc:#7fd8be;--warn:#f2b8b5}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+a{color:var(--pri)}
+code{font-family:"Cascadia Mono",ui-monospace,Consolas,monospace;font-size:.9em;background:var(--surf2);padding:.12em .4em;border-radius:6px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 max(18px,4vw)}
+nav.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:18px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;color:var(--ink);text-decoration:none;margin-right:auto}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--pricon);display:grid;place-items:center}
+nav.top a.l{color:var(--muted);text-decoration:none;font-size:15px}
+nav.top a.l:hover{color:var(--ink)}
+@media(max-width:640px){nav.top a.l.h{display:none}}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 24px;border-radius:999px;font-weight:600;text-decoration:none;font-size:16px}
+.btn.f{background:var(--pri);color:var(--onpri)}.btn.f:hover{filter:brightness(1.08)}
+.btn.o{border:1px solid var(--line);color:var(--ink)}.btn.o:hover{background:var(--surf2)}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:3px}
+header.hero{padding:clamp(48px,9vw,110px) 0 56px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:48px;align-items:center}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.hero svg.mouse{max-width:260px;margin:0 auto}}
+.eyebrow{color:var(--acc);font-weight:600;font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+h1{font-size:clamp(38px,6vw,64px);line-height:1.04;letter-spacing:-.025em;margin:12px 0 18px;text-wrap:balance}
+.lede{font-size:clamp(17px,1.6vw,20px);color:var(--muted);max-width:56ch;margin:0 0 28px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.small{font-size:14px;color:var(--muted);margin-top:14px}
+svg.mouse{width:100%;height:auto;display:block}
+section{padding:64px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.12;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.sub{color:var(--muted);max-width:62ch;margin:0 0 32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:20px;padding:22px}
+.card h3{margin:12px 0 6px;font-size:18px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.ic{width:40px;height:40px;border-radius:12px;background:var(--surf2);display:grid;place-items:center;color:var(--pri)}
+.feature{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+@media(max-width:860px){.feature{grid-template-columns:1fr}}
+.pad{background:var(--surf);border:1px solid var(--line);border-radius:24px;padding:24px}
+.stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stat div{background:var(--surf2);border-radius:16px;padding:16px}
+.stat b{display:block;font-size:28px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.stat span{color:var(--muted);font-size:14px}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:12px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:18px}
+ol.steps li::before{content:counter(s);width:44px;height:44px;border-radius:50%;background:var(--pricon);color:var(--pri);display:grid;place-items:center;font-weight:700}
+ol.steps b{display:block;margin-bottom:2px}
+ol.steps span{color:var(--muted);font-size:15px}
+.cant li{margin:8px 0;color:var(--muted)}.cant b{color:var(--ink)}
+footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between}
+</style>
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <a class="brand" href="#"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a8c7fa" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 6.5v3.5"/></svg></i>MD102 Control</a>
+  <a class="l h" href="#features">Features</a>
+  <a class="l h" href="#install">Install</a>
+  <a class="l" href="releases.html">Releases</a>
+  <a class="l" href="https://github.com/anuranborah99-ui/md102_control">GitHub</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">Free · open source · portable</div>
+    <h1>The missing app for the ASUS MD102 mouse</h1>
+    <p class="lede">ASUS ships no software for the Wireless Mouse MD102. MD102 Control adds it: remap every button, scroll sideways in every app (Excel and Word too), smooth or reversed scrolling, gestures, battery level and usage stats. One small exe for Windows 11, nothing to install.</p>
+    <div class="cta">
+      <a class="btn f" href="https://github.com/anuranborah99-ui/md102_control/releases/latest/download/MD102Control.exe">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>Download for Windows</a>
+      <a class="btn o" href="releases.html">What's new in 2.2.0</a>
+    </div>
+    <p class="small">Windows 10 / 11 · .NET Framework 4.8 (built in) · Bluetooth or USB dongle · MIT license</p>
+  </div>
+  <svg class="mouse" viewBox="0 0 300 380" aria-label="Drawing of the MD102 mouse with its buttons labelled" role="img">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f3a"/><stop offset="1" stop-color="#181b22"/></linearGradient></defs>
+    <path d="M150 20c-58 0-92 44-96 112-3 60-2 120 10 160 14 46 46 70 86 70s72-24 86-70c12-40 13-100 10-160-4-68-38-112-96-112z" fill="url(#g)" stroke="#3a404d" stroke-width="2"/>
+    <path d="M150 20v120M57 140h186" stroke="#3a404d" stroke-width="2"/>
+    <rect x="138" y="58" width="24" height="52" rx="12" fill="#0f1115" stroke="#a8c7fa" stroke-width="2.5"/>
+    <path d="M144 74h12M144 84h12M144 94h12" stroke="#a8c7fa" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+    <rect x="48" y="150" width="10" height="34" rx="5" fill="#7fd8be"/>
+    <rect x="48" y="192" width="10" height="34" rx="5" fill="#7fd8be"/>
+    <g font-family="Segoe UI,system-ui,sans-serif" font-size="13" fill="#9aa1ad">
+      <text x="86" y="96" text-anchor="middle">Left</text><text x="214" y="96" text-anchor="middle">Right</text>
+      <path d="M162 84h70" stroke="#a8c7fa" stroke-width="1.2" stroke-dasharray="3 3"/><text x="238" y="52" fill="#a8c7fa">Wheel + click</text>
+      <path d="M48 167H14M48 209H14" stroke="#7fd8be" stroke-width="1.2" stroke-dasharray="3 3"/>
+      <text x="4" y="161" fill="#7fd8be">Forward</text><text x="4" y="230" fill="#7fd8be">Back</text>
+    </g>
+  </svg>
+</div></header>
+
+<section id="features"><div class="wrap">
+  <h2>Everything the mouse can do, finally configurable</h2>
+  <p class="sub">Settings take effect instantly and are restored when you exit. Every settings page has a test pad where buttons and gestures are shown, never run, so you can try things safely.</p>
+  <div class="grid">
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg></div><h3>Sideways scrolling everywhere</h3><p>Shift + wheel scrolls left and right in every app, including Excel, Word and PowerPoint through Office's own scroll command. Reverse the direction if you like.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/></svg></div><h3>Remap every button</h3><p>Back, Forward, the wheel click and right-hold: about 40 actions, from copy and paste to virtual desktops, media keys, custom shortcuts and launching programs.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg></div><h3>Better scrolling</h3><p>Lines per notch, smooth glide, scroll speed from 25 to 1000 %, scroll acceleration, natural (reversed) scrolling and auto-scroll in any app.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h4l2-6 2 12 2-6h4"/></svg></div><h3>Gestures and long press</h3><p>Hold the wheel and move in any direction for four more actions. Each side button can do something else when held.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2M6 10v4M9 10v4"/></svg></div><h3>Battery over Bluetooth</h3><p>Battery percentage in the window and tray, a low-battery warning, and an estimate of the days left.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div><h3>Double-click fix and precision</h3><p>Filters the phantom double-clicks of a worn switch, and a hold-to-slow precision mode for fine work.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap feature">
+  <div>
+    <h2>A home page you can pan around</h2>
+    <p class="sub" style="margin-bottom:0">The Playground is a big canvas of stat cards: clicks per button, switch life used, distance scrolled and travelled, clicks by hour, most-used actions and apps, battery history. Drag to pan, Ctrl + wheel to zoom, drag cards to rearrange. All stats stay on your PC.</p>
+  </div>
+  <div class="pad" aria-label="Example statistics cards">
+    <div class="stat">
+      <div><b>82 %</b><span>Battery · about 41 days left</span></div>
+      <div><b>14,208</b><span>Clicks this week</span></div>
+      <div><b>0.4 %</b><span>Left switch life used</span></div>
+      <div><b>1.9 km</b><span>Pointer travel</span></div>
+    </div>
+    <p class="small" style="margin:12px 2px 0">Example values.</p>
+  </div>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2>Up and running in a minute</h2>
+  <p class="sub">No installer, no admin rights, no account. Settings sit next to the exe and are copied to your profile, so they carry over when you update.</p>
+  <ol class="steps">
+    <li><div><b>Download MD102Control.exe</b><span>From the <a href="https://github.com/anuranborah99-ui/md102_control/releases/latest">latest release</a>. Put it anywhere: Desktop, a tools folder, a USB stick.</span></div></li>
+    <li><div><b>Run it</b><span>SmartScreen may warn about an unsigned app the first time: click <b>More info → Run anyway</b>. The app lives in the tray.</span></div></li>
+    <li><div><b>Pair the MD102 over Bluetooth</b><span>Battery level needs Bluetooth; everything else also works with the USB dongle.</span></div></li>
+    <li><div><b>Prefer to build it yourself?</b><span>Clone the repo and double-click <code>build.bat</code>. It uses the C# compiler that ships with Windows.</span></div></li>
+  </ol>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What it can't do</h2>
+  <ul class="cant">
+    <li><b>Change DPI from the PC.</b> The MD102 keeps DPI (800 / 1000 / 1600) inside the mouse. Hold the left button and the wheel together for 3 seconds to cycle it.</li>
+    <li><b>Battery over the USB dongle.</b> The level is only reported over Bluetooth.</li>
+    <li><b>Only affect the MD102.</b> Windows doesn't say which mouse sent an event, so settings apply to every mouse and touchpad.</li>
+    <li><b>Control admin windows</b> unless MD102 Control is also run as administrator.</li>
+  </ul>
+  <p class="small">Something not working? See <a href="releases.html#troubleshooting">troubleshooting</a> or <a href="https://github.com/anuranborah99-ui/md102_control/issues">open an issue</a>.</p>
+</div></section>
+
+<footer><div class="wrap">
+  <span>MD102 Control · MIT license · not made by, endorsed by or affiliated with ASUS.</span>
+  <span><a href="releases.html">Releases</a> · <a href="https://github.com/anuranborah99-ui/md102_control/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/anuranborah99-ui/md102_control">Source</a></span>
+</div></footer>
+</body>
+</html>
