@@ -236,64 +236,46 @@ namespace MD102Control
                 ? "Hold the wheel button inside the box, move, and let go. You'll see which gesture fires; nothing actually runs."
                 : "Press any button inside the box, including both side buttons. Nothing runs here; you'll see what each would do.")
         {
-            // ASUS MD102 seen from above: right-handed ergonomic body, thumb curve on the
-            // left with the two side buttons, scroll wheel inside a reflective ring.
+            // ASUS MD102 seen from above, traced from the product line drawing: body outline,
+            // the two grip lines, the split top strip, the dotted wheel and the two thumb
+            // buttons (Forward in front, Back behind). Units are the drawing's pixels; the
+            // Viewbox scales the whole canvas, so stroke widths are in the same units.
             Canvas c = new Canvas();
-            c.Width = 176;
-            c.Height = 262;
-            Path body = new Path();
-            body.Data = Geometry.Parse("M90,6 C122,6 148,26 154,62 C160,100 162,142 158,180 C154,224 128,254 92,256 " +
-                "C56,258 32,238 26,208 C22,188 28,172 24,152 C20,130 12,112 14,82 C16,40 48,6 90,6 Z");
-            body.Fill = Ui.Surface2;
-            body.Stroke = Ui.Outline;
-            body.StrokeThickness = 2;
+            c.Width = 1000;
+            c.Height = 1082;
+            Brush line = Ui.Outline;
+            Path body = Art(BodyPath, Ui.Surface2, line, 9);
             c.Children.Add(body);
-            // palm highlight
-            Path sheen = new Path();
-            sheen.Data = Geometry.Parse("M60,130 C80,122 118,122 138,132 C140,170 128,214 96,226 C70,222 54,196 52,164 C52,150 55,138 60,130 Z");
-            sheen.Fill = Ui.C("#26232F");
-            c.Children.Add(sheen);
-            partL = Part("M88,8 C52,9 20,36 15,84 C15,92 16,98 17,106 C42,110 66,110 88,108 Z", halfFill);
-            partR = Part("M92,8 C126,10 150,30 155,66 C157,80 158,92 158,102 C136,108 114,110 92,108 Z", halfFill);
+            partL = Part(LeftPath, halfFill, null, 0);
+            partR = Part(RightPath, halfFill, null, 0);
             c.Children.Add(partL);
             c.Children.Add(partR);
-            // reflective ring around the wheel
-            Path ring = new Path();
-            ring.Data = Geometry.Parse("M90,24 C98,24 103,29 103,37 V71 C103,79 98,84 90,84 C82,84 77,79 77,71 V37 C77,29 82,24 90,24 Z");
-            ring.Fill = Ui.C("#3A3546");
-            ring.Stroke = Ui.C("#8E8A9A");
-            ring.StrokeThickness = 1.2;
-            c.Children.Add(ring);
-            partM = Part("M90,31 C94.4,31 97,33.6 97,38 V70 C97,74.4 94.4,77 90,77 C85.6,77 83,74.4 83,70 V38 C83,33.6 85.6,31 90,31 Z", smallFill);
+            c.Children.Add(Art(BodyPath, null, line, 9));
+            c.Children.Add(Art(GripLeftPath, null, line, 6));
+            c.Children.Add(Art(GripRightPath, null, line, 6));
+            c.Children.Add(Art(StripPath, null, line, 6));
+            c.Children.Add(Art(WheelOuterPath, Ui.C("#1C1A22"), line, 6));
+            partM = Part(WheelInnerPath, smallFill, line, 4);
             c.Children.Add(partM);
-            // wheel grip lines
-            for (int i = 0; i < 6; i++)
-            {
-                Line grip = new Line();
-                grip.X1 = 85;
-                grip.X2 = 95;
-                grip.Y1 = grip.Y2 = 40 + i * 6;
-                grip.Stroke = Ui.C("#4A4458");
-                grip.StrokeThickness = 1;
-                grip.IsHitTestVisible = false;
-                c.Children.Add(grip);
-            }
-            // side buttons on the thumb side: Forward (front) and Back (rear)
-            partF = Part("M14,112 C17.3,112 19,114 19,117 V137 C19,140 17.3,142 14,142 C10.7,142 9,140 9,137 V117 C9,114 10.7,112 14,112 Z", smallFill);
-            partB = Part("M17,148 C20.3,148 22,150 22,153 V173 C22,176 20.3,178 17,178 C13.7,178 12,176 12,173 V153 C12,150 13.7,148 17,148 Z", smallFill);
+            // the wheel's rubber texture: a tiled dot pattern over the wheel
+            DrawingBrush dots = new DrawingBrush(new GeometryDrawing(Ui.C("#8E8A9A"), null,
+                new EllipseGeometry(new Point(6, 6), 2.6, 2.6)));
+            dots.TileMode = TileMode.Tile;
+            dots.Viewport = new Rect(0, 0, 12, 12);
+            dots.ViewportUnits = BrushMappingMode.Absolute;
+            dots.Viewbox = new Rect(0, 0, 12, 12);
+            dots.ViewboxUnits = BrushMappingMode.Absolute;
+            dots.Freeze();
+            c.Children.Add(Art(WheelInnerPath, dots, null, 0));
+            partF = Part(ForwardPath, smallFill, line, 5);
+            partB = Part(BackPath, smallFill, line, 5);
             c.Children.Add(partF);
             c.Children.Add(partB);
-            TextBlock fl = Ui.T("Forward", 10, Ui.Muted);
-            Canvas.SetLeft(fl, 24);
-            Canvas.SetTop(fl, 120);
-            TextBlock bl = Ui.T("Back", 10, Ui.Muted);
-            Canvas.SetLeft(bl, 27);
-            Canvas.SetTop(bl, 156);
-            c.Children.Add(fl);
-            c.Children.Add(bl);
+            c.Children.Add(Label("Forward", 412));
+            c.Children.Add(Label("Back", 577));
 
             Viewbox vb = new Viewbox();
-            vb.Height = 210;
+            vb.Height = 230;
             vb.Child = c;
             vb.Margin = new Thickness(0, 16, 0, 8);
 
@@ -325,14 +307,44 @@ namespace MD102Control
             };
         }
 
-        static Shape Part(string data, Brush fill)
+        const string BodyPath = "M487,5 C501.7,5 514.3,4.3 531,6 C547.7,7.7 570.2,11.7 587,15 C603.8,18.3 613,19.2 632,26 C651,32.8 682.2,44.3 701,56 C719.8,67.7 734.2,82.7 745,96 C755.8,109.3 760.2,122 766,136 C771.8,150 776.8,159.3 780,180 C783.2,200.7 784.2,233.3 785,260 C785.8,286.7 784.5,313.3 785,340 C785.5,366.7 786.3,393.3 788,420 C789.7,446.7 791.7,473.3 795,500 C798.3,526.7 804.5,553.3 808,580 C811.5,606.7 814.5,638.3 816,660 C817.5,681.7 817.8,690 817,710 C816.2,730 813.8,761.7 811,780 C808.2,798.3 804.2,806.7 800,820 C795.8,833.3 791.5,846.7 786,860 C780.5,873.3 774.3,886.7 767,900 C759.7,913.3 751.7,926.7 742,940 C732.3,953.3 722.3,966.7 709,980 C695.7,993.3 683.7,1006.7 662,1020 C640.3,1033.3 608.2,1050.7 579,1060 C549.8,1069.3 518,1076 487,1076 C456,1076 422.5,1069.3 393,1060 C363.5,1050.7 331,1033.3 310,1020 C289,1006.7 279.7,993.3 267,980 C254.3,966.7 243.3,953.3 234,940 C224.7,926.7 217.3,913.3 211,900 C204.7,886.7 199.8,873.3 196,860 C192.2,846.7 189.7,833.3 188,820 C186.3,806.7 186,793.3 186,780 C186,766.7 186.8,753.3 188,740 C189.2,726.7 192,716.7 193,700 C194,683.3 194,666.7 194,640 C194,613.3 193.5,573.3 193,540 C192.5,506.7 191.3,470 191,440 C190.7,410 191.2,383.3 191,360 C190.8,336.7 190.8,316.7 190,300 C189.2,283.3 187,273.3 186,260 C185,246.7 183.8,233.3 184,220 C184.2,206.7 184.5,193.3 187,180 C189.5,166.7 192.8,154 199,140 C205.2,126 214.3,108.3 224,96 C233.7,83.7 242.3,76 257,66 C271.7,56 291.2,44.3 312,36 C332.8,27.7 360.2,21 382,16 C403.8,11 425.5,7.8 443,6 C460.5,4.2 472.3,5 487,5 Z";
+        const string GripLeftPath = "M200,140 C199.3,146.7 196.3,166.7 196,180 C195.7,193.3 196.8,206.7 198,220 C199.2,233.3 201,246.7 203,260 C205,273.3 207.5,286.7 210,300 C212.5,313.3 215.3,326.7 218,340 C220.7,353.3 223.5,366.7 226,380 C228.5,393.3 230.7,406.7 233,420 C235.3,433.3 237.7,446.7 240,460 C242.3,473.3 244.8,486.7 247,500 C249.2,513.3 251.2,526.7 253,540 C254.8,553.3 256.3,566.7 258,580 C259.7,593.3 261.3,606.7 263,620 C264.7,633.3 266.3,646.7 268,660 C269.7,673.3 271.7,686.7 273,700 C274.3,713.3 275.2,726.7 276,740 C276.8,753.3 277.5,766.7 278,780 C278.5,793.3 279,806.7 279,820 C279,833.3 278.5,846.7 278,860 C277.5,873.3 276.8,886.7 276,900 C275.2,913.3 274.5,926.7 273,940 C271.5,953.3 268,973.3 267,980";
+        const string GripRightPath = "M765,136 C766,143.3 769.8,166 771,180 C772.2,194 772.5,206.7 772,220 C771.5,233.3 769.5,246.7 768,260 C766.5,273.3 764.8,286.7 763,300 C761.2,313.3 759.2,326.7 757,340 C754.8,353.3 752.2,366.7 750,380 C747.8,393.3 746,406.7 744,420 C742,433.3 740.2,446.7 738,460 C735.8,473.3 733.2,486.7 731,500 C728.8,513.3 727,526.7 725,540 C723,553.3 721,566.7 719,580 C717,593.3 714.8,606.7 713,620 C711.2,633.3 709.5,646.7 708,660 C706.5,673.3 705.3,686.7 704,700 C702.7,713.3 701,726.7 700,740 C699,753.3 698.3,766.7 698,780 C697.7,793.3 697.8,806.7 698,820 C698.2,833.3 698.5,846.7 699,860 C699.5,873.3 700,886.7 701,900 C702,913.3 703.7,926.7 705,940 C706.3,953.3 708.3,973.3 709,980";
+        const string LeftPath = "M454,16 L443,6 C425.5,7.8 403.8,11 382,16 C360.2,21 332.8,27.7 312,36 C291.2,44.3 271.7,56 257,66 C242.3,76 233.7,83.7 224,96 C214.3,108.3 205.2,126 199,140 C199.3,146.7 196.3,166.7 196,180 C195.7,193.3 196.8,206.7 198,220 C199.2,233.3 201,246.7 203,260 C205,273.3 207.5,286.7 210,300 C212.5,313.3 215.3,326.7 218,340 C220.7,353.3 223.5,366.7 226,380 C228.5,393.3 230.7,406.7 233,420 C235.3,433.3 237.7,446.7 240,460 C242.3,473.3 244.8,486.7 247,500 C249.2,513.3 251.2,526.7 253,540 C254.8,553.3 256.3,566.7 258,580 C259.7,593.3 261.3,606.7 263,620 L450,620 L450,122 L454,122 L454,16 Z";
+        const string RightPath = "M520,16 L531,6 C547.7,7.7 570.2,11.7 587,15 C603.8,18.3 613,19.2 632,26 C651,32.8 682.2,44.3 701,56 C719.8,67.7 734.2,82.7 745,96 C755.8,109.3 760.2,122 766,136 C766,143.3 769.8,166 771,180 C772.2,194 772.5,206.7 772,220 C771.5,233.3 769.5,246.7 768,260 C766.5,273.3 764.8,286.7 763,300 C761.2,313.3 759.2,326.7 757,340 C754.8,353.3 752.2,366.7 750,380 C747.8,393.3 746,406.7 744,420 C742,433.3 740.2,446.7 738,460 C735.8,473.3 733.2,486.7 731,500 C728.8,513.3 727,526.7 725,540 C723,553.3 721,566.7 719,580 C717,593.3 714.8,606.7 713,620 L524,620 L524,122 L520,122 L520,16 Z";
+        const string StripPath = "M454,17 V122 H520 V17";
+        const string WheelOuterPath = "M460,122 H514 A10,10 0 0 1 524,132 V610 A10,10 0 0 1 514,620 H460 A10,10 0 0 1 450,610 V132 A10,10 0 0 1 460,122 Z";
+        const string WheelInnerPath = "M466,134 H508 A6,6 0 0 1 514,140 V602 A6,6 0 0 1 508,608 H466 A6,6 0 0 1 460,602 V140 A6,6 0 0 1 466,134 Z";
+        const string ForwardPath = "M183.1,378.2 L194.1,494.2 A13,13 0 0 0 219.9,491.8 L208.9,375.8 A13,13 0 0 0 183.1,378.2 Z";
+        const string BackPath = "M200,540.7 L206,662.7 A14,14 0 0 0 234,661.3 L228,539.3 A14,14 0 0 0 200,540.7 Z";
+
+        static Path Art(string data, Brush fill, Brush stroke, double thickness)
         {
             Path p = new Path();
-            p.Data = Geometry.Parse(data);
+            Geometry g = Geometry.Parse(data);
+            g.Freeze();
+            p.Data = g;
             p.Fill = fill;
-            p.Stroke = Ui.Outline;
-            p.StrokeThickness = 1.5;
+            p.Stroke = stroke;
+            p.StrokeThickness = thickness;
+            p.StrokeLineJoin = PenLineJoin.Round;
+            p.IsHitTestVisible = false;
             return p;
+        }
+
+        static Shape Part(string data, Brush fill, Brush stroke, double thickness)
+        {
+            return Art(data, fill, stroke, thickness);
+        }
+
+        static TextBlock Label(string text, double centerY)
+        {
+            TextBlock t = Ui.T(text, 46, Ui.Muted);
+            t.Width = 160;
+            t.TextAlignment = TextAlignment.Right;
+            Canvas.SetLeft(t, 0);
+            Canvas.SetTop(t, centerY - 30);
+            return t;
         }
 
         public override FrameworkElement Area

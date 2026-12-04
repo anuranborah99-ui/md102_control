@@ -2,12 +2,14 @@
 
 All notable changes to MD102 Control. Newest first.
 
-## [2.3.0] - 2026-12-04 - .NET Framework 4.8 targeting, per-monitor DPI, toolchain refresh
+## [2.3.0] - 2026-12-04 - Traced MD102 drawing, .NET Framework 4.8 targeting, per-monitor DPI
 
 Toolchain and platform update. The exe still runs on the .NET Framework built into Windows 10/11 with nothing to install, now with 4.8 runtime behaviour, per-monitor DPI and leaner startup.
 
 ### Changed
 
+- Buttons and Gestures test pads draw the MD102 from its product line drawing: traced body outline, both grip lines, the split top strip, a dotted rubber wheel (tiled `DrawingBrush`) and the two slanted thumb buttons. Geometries are parsed once and frozen; the click areas follow the grip lines down to the end of the wheel.
+- App page hero image uses the same traced drawing.
 - New `src/AssemblyInfo.cs` with `[assembly: TargetFramework(".NETFramework,Version=v4.8")]`. Without it a csc-built exe ran with the .NET 4.0 AppContext quirks; WPF and WinForms now use the 4.8 defaults, including per-monitor DPI scaling (`WM_DPICHANGED`) and the accessibility and rendering fixes since 4.6.2.
 - Assembly metadata: `AssemblyVersion`/`AssemblyFileVersion` 2.3.0.0, title, product and copyright, so Explorer's Properties > Details shows the version.
 - `app.manifest`: `dpiAwareness` `PerMonitorV2, PerMonitor` (was system-aware `dpiAware true`), so the window is sharp on mixed-DPI setups instead of bitmap-stretched on the second monitor.
@@ -36,6 +38,8 @@ Toolchain and platform update. The exe still runs on the .NET Framework built in
 - `src/Native.cs`
 - `src/UI/Ui.cs`
 - `.github/workflows/*.yml`
+- `src/UI/TestPads.cs`
+- `docs/index.html`
 
 ## [2.2.0] - 2026-11-29 - Office sideways scrolling via SmallScroll; lean engine
 
