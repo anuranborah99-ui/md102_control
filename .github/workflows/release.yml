@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a version tag (v*) creates the GitHub Release from notes/<tag>.md.
+# Run it from the Actions tab (Run workflow, enter the tag) or push a version tag (v*). It creates the GitHub Release from notes/<tag>.md.
 # If the tag matches the app version in src/TrayApp.cs, MD102Control.exe is
 # built on a Windows runner and attached with a zip and a SHA-256 checksum.
 # Older tags are published as historical releases without binaries.
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to (re)build and attach to, e.g. v2.2.0'
+        description: 'Version tag to release, e.g. v2.3.0 (created from the selected branch if it does not exist)'
         required: true
 
 permissions:
@@ -24,8 +24,6 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.inputs.tag || github.ref_name }}
 
       - name: Create release
         id: rel
@@ -45,7 +43,7 @@ jobs:
             printf '\n---\n_Historical release notes. This tag points at the first public commit; download the [latest release](https://github.com/%s/releases/latest) to use the app._\n' "$GITHUB_REPOSITORY" >> notes.md
           fi
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --verify-tag --title "MD102 Control $V${TITLE:+ - $TITLE}" --notes-file notes.md $LATEST
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "MD102 Control $V${TITLE:+ - $TITLE}" --notes-file notes.md $LATEST
           fi
 
       - name: Build portable exe
