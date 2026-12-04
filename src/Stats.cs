@@ -153,6 +153,8 @@ namespace MD102Control
             return d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
 
+        int hour; // local hour, refreshed with the day check (no DateTime.Now per click)
+
         // Must be called under the lock.
         DayStats Today()
         {
@@ -160,7 +162,9 @@ namespace MD102Control
             if (today == null || unchecked(now - lastDayCheck) > 10000 || unchecked(now - lastDayCheck) < 0)
             {
                 lastDayCheck = now;
-                string key = DateKey(DateTime.Now);
+                DateTime local = DateTime.Now;
+                hour = local.Hour;
+                string key = DateKey(local);
                 if (today == null || today.Date != key)
                 {
                     today = null;
@@ -215,7 +219,7 @@ namespace MD102Control
                 DayStats t = Today();
                 t.Clicks[button]++;
                 data.TotalClicks[button]++;
-                t.Hourly[DateTime.Now.Hour]++;
+                t.Hourly[hour]++;
                 Touch(t);
                 if (!string.IsNullOrEmpty(app)) Inc(data.Apps, app, 1);
             }

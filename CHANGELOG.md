@@ -2,6 +2,41 @@
 
 All notable changes to MD102 Control. Newest first.
 
+## [2.3.0] - 2026-12-04 - .NET Framework 4.8 targeting, per-monitor DPI, toolchain refresh
+
+Toolchain and platform update. The exe still runs on the .NET Framework built into Windows 10/11 with nothing to install, now with 4.8 runtime behaviour, per-monitor DPI and leaner startup.
+
+### Changed
+
+- New `src/AssemblyInfo.cs` with `[assembly: TargetFramework(".NETFramework,Version=v4.8")]`. Without it a csc-built exe ran with the .NET 4.0 AppContext quirks; WPF and WinForms now use the 4.8 defaults, including per-monitor DPI scaling (`WM_DPICHANGED`) and the accessibility and rendering fixes since 4.6.2.
+- Assembly metadata: `AssemblyVersion`/`AssemblyFileVersion` 2.3.0.0, title, product and copyright, so Explorer's Properties > Details shows the version.
+- `app.manifest`: `dpiAwareness` `PerMonitorV2, PerMonitor` (was system-aware `dpiAware true`), so the window is sharp on mixed-DPI setups instead of bitmap-stretched on the second monitor.
+- `app.manifest`: Common Controls 6 dependency (themed tray menu and dialogs), `longPathAware`, and `heapType` `SegmentHeap` for a smaller native heap on Windows 10 2004+ and Windows 11.
+- `build.bat`: `/debug-` (no PDB) and `/highentropyva+` (64-bit ASLR).
+- CI: `actions/checkout@v7` and `actions/upload-artifact@v7` (Node.js 24 runtime).
+
+### Performance
+
+- The show/exit listener thread is replaced by two `ThreadPool.RegisterWaitForSingleObject` waits: one less thread and its 1 MB stack reservation for the life of the app.
+- `[assembly: NeutralResourcesLanguage("en")]` stops the resource manager probing for satellite assemblies at startup.
+- `StatsCollector.Click` no longer calls `DateTime.Now` (a time-zone conversion) per click; the local hour is cached with the 10 s day check.
+
+### Removed
+
+- Unused `Native.SendMessage` P/Invoke and `Ui.IcoApps` icon path (left over from the per-app profile UI removed in 2.1.0).
+- `.github/workflows/publish-all.yml`, the one-time workflow that published releases 1.0.0 to 2.2.0.
+
+### Files
+
+- `src/AssemblyInfo.cs` (new)
+- `assets/app.manifest`
+- `build.bat`
+- `src/TrayApp.cs`
+- `src/Stats.cs`
+- `src/Native.cs`
+- `src/UI/Ui.cs`
+- `.github/workflows/*.yml`
+
 ## [2.2.0] - 2026-11-29 - Office sideways scrolling via SmallScroll; lean engine
 
 Sideways scrolling in Excel, Word and PowerPoint confirmed working. Per-app profile code removed and the hot paths made allocation-free. 6,385 lines of C# + 365 lines of XAML.
