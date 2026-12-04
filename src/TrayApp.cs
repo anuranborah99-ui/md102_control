@@ -13,7 +13,7 @@ namespace MD102Control
 {
     internal sealed class TrayApp
     {
-        public const string Version = "2.2.0";
+        public const string Version = "2.3.0";
 
         public readonly AppSettings Settings;
         public readonly MouseSnapshot Original;
@@ -146,28 +146,11 @@ namespace MD102Control
             RefreshBattery();
 
             // A second launch of the exe opens this window; "--exit" closes the app cleanly.
-            Thread listener = new Thread(delegate()
-            {
-                try
-                {
-                    WaitHandle[] signals = new WaitHandle[] { showSignal, exitSignal };
-                    while (true)
-                    {
-                        int which = WaitHandle.WaitAny(signals);
-                        if (which == 1)
-                        {
-                            ui.Post(delegate { ExitApp(); }, null);
-                            return;
-                        }
-                        ui.Post(delegate { ShowSettings(); }, null);
-                    }
-                }
-                catch
-                {
-                }
-            });
-            listener.IsBackground = true;
-            listener.Start();
+            // Thread-pool waits instead of a dedicated listener thread (no 1 MB stack reserved).
+            ThreadPool.RegisterWaitForSingleObject(showSignal,
+                delegate { ui.Post(delegate { ShowSettings(); }, null); }, null, Timeout.Infinite, false);
+            ThreadPool.RegisterWaitForSingleObject(exitSignal,
+                delegate { ui.Post(delegate { ExitApp(); }, null); }, null, Timeout.Infinite, true);
 
             if (SettingsStore.CarriedOver)
             {

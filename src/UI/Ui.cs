@@ -57,7 +57,6 @@ namespace MD102Control
         public const string IcoScroll = "M12,3 V21 M7,8 L12,3 L17,8 M7,16 L12,21 L17,16";
         public const string IcoMouse = "M12,2 C15.3,2 18,4.7 18,8 V16 C18,19.3 15.3,22 12,22 C8.7,22 6,19.3 6,16 V8 C6,4.7 8.7,2 12,2 Z M12,2 V10";
         public const string IcoGesture = "M5,12 H19 M13,6 L19,12 L13,18";
-        public const string IcoApps = "M5,4 H19 A2,2 0 0 1 21,6 V16 A2,2 0 0 1 19,18 H5 A2,2 0 0 1 3,16 V6 A2,2 0 0 1 5,4 Z M8,21 H16";
         public const string IcoBattery = "M4,7 H18 A2,2 0 0 1 20,9 V15 A2,2 0 0 1 18,17 H4 A2,2 0 0 1 2,15 V9 A2,2 0 0 1 4,7 Z M22,11 V13";
         public const string IcoGear = "M9,12 A3,3 0 1 0 15,12 A3,3 0 1 0 9,12 Z M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22 M4.9,4.9 L7,7 M17,17 L19.1,19.1 M4.9,19.1 L7,17 M17,7 L19.1,4.9";
         public const string IcoInfo = "M3,12 A9,9 0 1 0 21,12 A9,9 0 1 0 3,12 Z M12,11 V16 M12,8 V8.5";

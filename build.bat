@@ -41,7 +41,7 @@ if not errorlevel 1 goto :askexit
 
 :build
 echo Building MD102Control.exe ...
-"%CSC%" /nologo /noconfig /codepage:65001 /target:winexe /optimize+ /platform:anycpu ^
+"%CSC%" /nologo /noconfig /codepage:65001 /target:winexe /optimize+ /debug- /highentropyva+ /platform:anycpu ^
   /out:dist\MD102Control.exe ^
   /win32icon:assets\app.ico ^
   /win32manifest:assets\app.manifest ^
