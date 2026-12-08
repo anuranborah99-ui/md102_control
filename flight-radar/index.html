@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight Radar Lite</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#0f1720;--panel:#16212d;--ink:#e6edf3;--mute:#8b9bab;--acc:#ffc531;--sel:#ff5a36;--line:#26384a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{display:grid;grid-template-rows:auto 1fr;height:100%}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0 8px 0 0;white-space:nowrap}
+input,select,button{font:inherit;color:var(--ink);background:#0c131b;border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:34px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#status{margin-left:auto;color:var(--mute);white-space:nowrap}
+#status.err{color:#ff8a7a;white-space:normal}
+main{position:relative}
+#map{position:absolute;inset:0;background:#0b1118}
+#info{position:absolute;top:12px;right:12px;z-index:500;width:260px;max-width:calc(100% - 24px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:none;box-shadow:0 6px 24px #0008}
+#info.on{display:block}
+#info h2{margin:0 0 2px;font-size:20px;color:var(--acc)}
+#info .sub{color:var(--mute);margin-bottom:8px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+#info dt{color:var(--mute)}#info dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#info .x{position:absolute;top:6px;right:6px;min-height:0;padding:2px 8px;border:0;background:none;font-size:18px}
+#info a{color:var(--acc)}
+.plane{background:none;border:0}
+.plane svg{display:block;filter:drop-shadow(0 1px 1px #000a)}
+.leaflet-container{font:inherit}
+@media(max-width:600px){#status{margin-left:0;width:100%}#info{top:auto;bottom:12px;right:12px;left:12px;width:auto}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>✈ Flight Radar Lite</h1>
+    <form id="find"><input id="q" placeholder="Find callsign / hex" size="16" autocomplete="off"></form>
+    <select id="src" title="Data source">
+      <option value="opensky">OpenSky Network</option>
+      <option value="adsblol">adsb.lol</option>
+      <option value="apl">airplanes.live</option>
+    </select>
+    <select id="every" title="Refresh interval">
+      <option value="10">10 s</option><option value="20" selected>20 s</option><option value="60">60 s</option>
+    </select>
+    <button id="refresh" type="button">Refresh</button>
+    <span id="status">Loading…</span>
+  </header>
+  <main>
+    <div id="map"></div>
+    <aside id="info"><button class="x" id="close" aria-label="Close">×</button><div id="infoBody"></div></aside>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = (k, v) => { try { v === undefined ? v = JSON.parse(localStorage.getItem(k)) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { v = null; } return v; };
+
+// ---- map ----
+const view = store('frl.view') || {lat: 51.47, lng: -0.45, z: 8};
+const map = L.map('map', {worldCopyJump: true, zoomControl: true}).setView([view.lat, view.lng], view.z);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  maxZoom: 18, subdomains: 'abcd',
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
+}).addTo(map);
+
+const planeSvg = (color, size) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path fill="${color}" stroke="#000" stroke-width=".6" d="M12 2c.8 0 1.3.9 1.3 2v5.2l8 4.6v2l-8-2.4v4.4l2.3 1.7V21L12 20l-3.6 1v-1.5l2.3-1.7v-4.4l-8 2.4v-2l8-4.6V4c0-1.1.5-2 1.3-2z"/></svg>`;
+const icon = (hdg, sel, ground) => L.divIcon({
+  className: 'plane', iconSize: [22, 22], iconAnchor: [11, 11],
+  html: `<div style="transform:rotate(${hdg || 0}deg)">${planeSvg(sel ? 'var(--sel)' : ground ? '#8b9bab' : 'var(--acc)', sel ? 26 : 22)}</div>`
+});
+
+// ---- data sources: each returns [{id, cs, lat, lon, alt(ft), spd(kt), hdg, vs(ft/min), sq, ground, country, type, reg}] ----
+const nm = m => m / 1852;
+const sources = {
+  async opensky(b) {
+    const u = `https://opensky-network.org/api/states/all?lamin=${b.getSouth()}&lomin=${b.getWest()}&lamax=${b.getNorth()}&lomax=${b.getEast()}`;
+    const r = await fetch(u);
+    if (r.status === 429) throw new Error('OpenSky rate limit reached (anonymous daily quota). Try another source.');
+    if (!r.ok) throw new Error('OpenSky HTTP ' + r.status);
+    const j = await r.json();
+    return (j.states || []).filter(s => s[5] != null && s[6] != null).map(s => ({
+      id: s[0], cs: (s[1] || '').trim(), country: s[2], lon: s[5], lat: s[6],
+      alt: s[7] != null ? s[7] * 3.28084 : (s[13] != null ? s[13] * 3.28084 : null),
+      ground: s[8], spd: s[9] != null ? s[9] * 1.94384 : null, hdg: s[10],
+      vs: s[11] != null ? s[11] * 196.85 : null, sq: s[14]
+    }));
+  },
+  adsblol: b => adsbx(b, (la, lo, r) => `https://api.adsb.lol/v2/point/${la}/${lo}/${r}`),
+  apl: b => adsbx(b, (la, lo, r) => `https://api.airplanes.live/v2/point/${la}/${lo}/${r}`)
+};
+async function adsbx(b, url) {
+  const c = b.getCenter();
+  const r = Math.min(250, Math.ceil(nm(c.distanceTo(b.getNorthEast()))));
+  const res = await fetch(url(c.lat.toFixed(4), c.lng.toFixed(4), r));
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  return (j.ac || j.aircraft || []).filter(a => a.lat != null && a.lon != null).map(a => ({
+    id: a.hex, cs: (a.flight || '').trim(), lat: a.lat, lon: a.lon,
+    ground: a.alt_baro === 'ground', alt: typeof a.alt_baro === 'number' ? a.alt_baro : a.alt_geom ?? null,
+    spd: a.gs ?? null, hdg: a.track ?? a.true_heading ?? null, vs: a.baro_rate ?? a.geom_rate ?? null,
+    sq: a.squawk, type: a.t, reg: a.r
+  }));
+}
+
+// ---- state ----
+const markers = new Map();   // id -> marker
+const flights = new Map();   // id -> latest record
+const trails = new Map();    // id -> [[lat,lon],...]
+let selected = null, trailLine = null, timer = null, busy = false, lastOk = 0;
+
+const fmt = (v, unit, d = 0) => v == null || Number.isNaN(v) ? '—' : `${Math.round(v * 10 ** d) / 10 ** d}${unit}`;
+
+async function load() {
+  if (busy) return;
+  busy = true; $('status').className = ''; $('status').textContent = 'Updating…';
+  try {
+    const list = await sources[$('src').value](map.getBounds().pad(0.1));
+    const seen = new Set();
+    for (const f of list) {
+      seen.add(f.id); flights.set(f.id, f);
+      const t = trails.get(f.id) || [];
+      const last = t[t.length - 1];
+      if (!last || last[0] !== f.lat || last[1] !== f.lon) t.push([f.lat, f.lon]);
+      if (t.length > 200) t.shift();
+      trails.set(f.id, t);
+      let m = markers.get(f.id);
+      if (!m) {
+        m = L.marker([f.lat, f.lon], {icon: icon(f.hdg, f.id === selected, f.ground), keyboard: false}).addTo(map);
+        m.on('click', () => select(f.id));
+        m.bindTooltip('', {direction: 'top', offset: [0, -10]});
+        markers.set(f.id, m);
+      } else {
+        m.setLatLng([f.lat, f.lon]);
+        m.setIcon(icon(f.hdg, f.id === selected, f.ground));
+      }
+      m.setTooltipContent(esc(f.cs || f.id));
+    }
+    for (const [id, m] of markers) if (!seen.has(id) && id !== selected) {
+      m.remove(); markers.delete(id); flights.delete(id); trails.delete(id);
+    }
+    lastOk = Date.now();
+    $('status').textContent = `${list.length} aircraft · ${new Date().toLocaleTimeString()}`;
+    if (selected) showInfo();
+  } catch (e) {
+    $('status').className = 'err';
+    $('status').textContent = (e instanceof TypeError ? 'Network/CORS error — try another data source.' : e.message);
+  } finally { busy = false; }
+}
+
+function select(id) {
+  const prev = selected; selected = id;
+  for (const k of [prev, id]) {
+    const f = flights.get(k), m = markers.get(k);
+    if (f && m) m.setIcon(icon(f.hdg, k === selected, f.ground));
+  }
+  if (!id) { $('info').classList.remove('on'); trailLine?.remove(); trailLine = null; return; }
+  showInfo();
+}
+
+function showInfo() {
+  const f = flights.get(selected);
+  if (!f) { $('infoBody').innerHTML = '<p>Aircraft out of range or no longer reporting.</p>'; return; }
+  const rows = [
+    ['Altitude', f.ground ? 'On ground' : fmt(f.alt, ' ft')],
+    ['Ground speed', fmt(f.spd, ' kt')],
+    ['Heading', fmt(f.hdg, '°')],
+    ['Vertical rate', fmt(f.vs, ' ft/min')],
+    ['Squawk', f.sq || '—'],
+    ['Position', `${f.lat.toFixed(3)}, ${f.lon.toFixed(3)}`],
+    ...(f.type ? [['Type', f.type]] : []),
+    ...(f.reg ? [['Registration', f.reg]] : []),
+    ...(f.country ? [['Country', f.country]] : [])
+  ];
+  const cs = f.cs || '(no callsign)';
+  $('infoBody').innerHTML = `<h2>${esc(cs)}</h2><div class="sub">ICAO24 ${esc(f.id.toUpperCase())}</div>
+    <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <p style="margin:10px 0 0"><a href="https://globe.adsbexchange.com/?icao=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">More on ADS-B Exchange ↗</a></p>`;
+  $('info').classList.add('on');
+  const t = trails.get(selected) || [];
+  if (!trailLine) trailLine = L.polyline(t, {color: '#ff5a36', weight: 2, opacity: .8}).addTo(map);
+  else trailLine.setLatLngs(t);
+}
+
+function schedule() {
+  clearInterval(timer);
+  timer = setInterval(() => { if (!document.hidden) load(); }, +$('every').value * 1000);
+}
+
+// ---- events ----
+$('close').onclick = () => select(null);
+map.on('click', () => select(null));
+let moveT;
+map.on('moveend', () => {
+  const c = map.getCenter(); store('frl.view', {lat: c.lat, lng: c.lng, z: map.getZoom()});
+  clearTimeout(moveT); moveT = setTimeout(load, 600);
+});
+$('refresh').onclick = load;
+$('src').onchange = () => { store('frl.src', $('src').value); for (const m of markers.values()) m.remove(); markers.clear(); flights.clear(); trails.clear(); select(null); load(); };
+$('every').onchange = () => { store('frl.every', $('every').value); schedule(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastOk > 10000) load(); });
+$('find').onsubmit = e => {
+  e.preventDefault();
+  const q = $('q').value.trim().toLowerCase();
+  if (!q) return;
+  const hit = [...flights.values()].find(f => f.cs.toLowerCase() === q || f.id === q)
+           || [...flights.values()].find(f => f.cs.toLowerCase().startsWith(q));
+  if (hit) { map.setView([hit.lat, hit.lon], Math.max(map.getZoom(), 9)); select(hit.id); }
+  else { $('status').className = 'err'; $('status').textContent = `"${$('q').value}" not in current view.`; }
+};
+
+$('src').value = store('frl.src') || 'opensky';
+$('every').value = store('frl.every') || '20';
+schedule();
+load();
+}
+</script>
+</body>
+</html>
