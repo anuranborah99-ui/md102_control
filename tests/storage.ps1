@@ -26,7 +26,7 @@ function Stop-App {
     [void]$e.Set(); $e.Dispose()
     return $p.WaitForExit(12000)
 }
-function Speed($file) { ([xml](Get-Content $file -Raw)).AppSettings.DoubleClickTime }
+function Speed($file) { ([xml](Get-Content $file -Raw)).MD102Control.DoubleClickTime }
 
 $version = [regex]::Match((Get-Content src\TrayApp.cs -Raw), 'Version *= *"([0-9.]+)"').Groups[1].Value
 Check "exe file version is $version" ((Get-Item $Exe).VersionInfo.FileVersion -eq "$version.0")
@@ -54,7 +54,7 @@ Move-Item $app "$app.shelf-old"; Copy-Item $Exe $app
 Start-App
 Check 'old exe from the update is gone' (-not (Test-Path "$app.shelf-old"))
 Check 'closes again' (Stop-App)
-Check 'settings were kept' ((Speed "$data\MD102Control.settings.xml") -eq '432')
+Check "settings were kept (double-click $(Speed "$data\MD102Control.settings.xml") ms, set to 432)" ((Speed "$data\MD102Control.settings.xml") -eq '432')
 Check 'stats are in AppData' (Test-Path "$data\MD102Control.stats.xml")
 Check 'old files were left alone' ((Get-FileHash "$work\MD102Control.stats.xml").Hash -eq $before)
 
@@ -62,6 +62,6 @@ Check 'old files were left alone' ((Get-FileHash "$work\MD102Control.stats.xml")
 Remove-Item "$work\*.xml"
 Start-App; [void](Stop-App)
 Check "only the exe is in its folder ($(Names))" ((Names) -eq 'MD102Control.exe')
-Check 'settings were kept' ((Speed "$data\MD102Control.settings.xml") -eq '432')
+Check "settings were kept (double-click $(Speed "$data\MD102Control.settings.xml") ms, set to 432)" ((Speed "$data\MD102Control.settings.xml") -eq '432')
 
 if ($failed) { throw "$failed checks failed." }
