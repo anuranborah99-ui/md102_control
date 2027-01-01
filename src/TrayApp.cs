@@ -13,7 +13,7 @@ namespace MD102Control
 {
     internal sealed class TrayApp
     {
-        public const string Version = "2.3.0";
+        public const string Version = "2.3.1";
 
         public readonly AppSettings Settings;
         public readonly MouseSnapshot Original;
@@ -151,12 +151,6 @@ namespace MD102Control
                 delegate { ui.Post(delegate { ShowSettings(); }, null); }, null, Timeout.Infinite, false);
             ThreadPool.RegisterWaitForSingleObject(exitSignal,
                 delegate { ui.Post(delegate { ExitApp(); }, null); }, null, Timeout.Infinite, true);
-
-            if (SettingsStore.CarriedOver)
-            {
-                tray.ShowBalloonTip(6000, "MD102 Control " + Version,
-                    "Your settings from the previous version were carried over.", WinForms.ToolTipIcon.Info);
-            }
 
             if (!engine.HookActive)
             {

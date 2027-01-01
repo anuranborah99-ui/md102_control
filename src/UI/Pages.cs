@@ -557,7 +557,7 @@ namespace MD102Control
             s.Children.Add(ac);
 
             s.Children.Add(Ui.Section("Portable"));
-            s.Children.Add(Ui.Note("Nothing is installed. Settings and stats live next to the exe (with a copy in %APPDATA%\\MD102Control so updates keep them). " +
+            s.Children.Add(Ui.Note("Nothing is installed. Settings and stats are saved in %APPDATA%\\MD102Control, never next to the exe. " +
                 "Windows mouse settings are changed only while the app runs, and put back when you exit."));
             s.Children.Add(Ui.Section("Good to know"));
             s.Children.Add(Ui.Note("- Test pads never run actions: they show what each button or gesture would do.\n" +

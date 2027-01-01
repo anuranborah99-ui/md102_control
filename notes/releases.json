@@ -1,5 +1,32 @@
 [
  {
+  "v": "2.3.1",
+  "time": "22:50",
+  "title": "No files left next to the exe",
+  "sum": "Settings and stats are now saved only in `%APPDATA%\\MD102Control`, so an exe on the desktop no longer leaves files there. Your current settings and stats are kept.",
+  "sections": {
+   "Changed": [
+    "`MD102Control.settings.xml` and `MD102Control.stats.xml` are written only to `%APPDATA%\\MD102Control`. Before, they went next to the exe with a copy in `%APPDATA%`.",
+    "Files that older versions left next to the exe are read if they are newer, and never written or deleted. After 2.3.1 has started once they can be deleted by hand.",
+    "The write test next to the exe (`.md102control_write_test`) is gone.",
+    "Running from a USB stick: settings no longer travel with the exe. Use Export and Import."
+   ],
+   "Fixed": [
+    "The app closes when the updater Shelf asks it to (event `Local\\MD102Control.Exit`), so one-click updates restart it.",
+    "`MD102Control.exe.shelf-old`, the old version left behind by an update, is deleted at startup."
+   ],
+   "Files": [
+    "`src/Settings.cs`",
+    "`src/Stats.cs`",
+    "`src/Program.cs`",
+    "`src/TrayApp.cs`",
+    "`src/UI/Pages.cs`",
+    "`tests/storage.ps1` (new)",
+    "`.github/workflows/*.yml`"
+   ]
+  }
+ },
+ {
   "v": "2.3.0",
   "time": "11:50",
   "title": "Traced MD102 drawing, .NET Framework 4.8 targeting, per-monitor DPI",

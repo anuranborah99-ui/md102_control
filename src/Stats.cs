@@ -439,19 +439,9 @@ namespace MD102Control
         public const string FileName = "MD102Control.stats.xml";
         public static readonly XmlSerializer Serializer = new XmlSerializer(typeof(StatsData));
 
-        static string LocalPath
-        {
-            get { return Path.Combine(Path.GetDirectoryName(SettingsStore.FilePath), FileName); }
-        }
-
-        static string CarryPath
-        {
-            get { return Path.Combine(Path.GetDirectoryName(SettingsStore.CarryOverPath), FileName); }
-        }
-
         public static StatsData Load()
         {
-            foreach (string path in new string[] { LocalPath, CarryPath })
+            foreach (string path in SettingsStore.Candidates(FileName))
             {
                 try
                 {
@@ -477,13 +467,7 @@ namespace MD102Control
 
         public static void Save(StatsCollector stats)
         {
-            Write(stats, LocalPath);
-            if (!string.Equals(Path.GetFullPath(LocalPath), Path.GetFullPath(CarryPath), StringComparison.OrdinalIgnoreCase))
-                Write(stats, CarryPath);
-        }
-
-        static void Write(StatsCollector stats, string path)
-        {
+            string path = Path.Combine(SettingsStore.Folder, FileName);
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));

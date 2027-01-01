@@ -367,58 +367,24 @@ namespace MD102Control
         public static string FilePath = "";
         static readonly XmlSerializer Serializer = new XmlSerializer(typeof(AppSettings));
 
-        static string ResolvePath()
+        /// <summary>Everything the app saves goes here, never next to the exe (that is often the desktop).</summary>
+        public static string Folder
         {
-            string dir = Path.GetDirectoryName(Application.ExecutablePath);
-            string local = Path.Combine(dir, FileName);
-            if (File.Exists(local) || CanWrite(dir)) return local;
-
-            string appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MD102Control");
-            Directory.CreateDirectory(appData);
-            return Path.Combine(appData, FileName);
-        }
-
-        static bool CanWrite(string dir)
-        {
-            try
-            {
-                string test = Path.Combine(dir, ".md102control_write_test");
-                File.WriteAllText(test, "ok");
-                File.Delete(test);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MD102Control"); }
         }
 
         /// <summary>
-        /// A copy of the most recently used settings, kept in %APPDATA%\MD102Control.
-        /// A new version of the exe in a different folder starts from this copy,
-        /// so updating never loses your settings.
+        /// Versions up to 2.3.0 saved next to the exe and kept a copy in Folder. Returns both places,
+        /// newest first, so nothing is lost if only one of them was written. The old file is only read.
         /// </summary>
-        public static string CarryOverPath
+        public static string[] Candidates(string fileName)
         {
-            get
-            {
-                return Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MD102Control"), FileName);
-            }
-        }
-
-        /// <summary>True when this run started from the carried-over copy.</summary>
-        public static bool CarriedOver;
-
-        static bool SamePath(string a, string b)
-        {
-            try
-            {
-                return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
-            }
-            catch
-            {
-                return false;
-            }
+            string current = Path.Combine(Folder, fileName);
+            string old = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), fileName);
+            // A missing file counts as the year 1601.
+            return File.GetLastWriteTimeUtc(old) > File.GetLastWriteTimeUtc(current)
+                ? new string[] { old, current }
+                : new string[] { current, old };
         }
 
         public static AppSettings ReadFile(string path)
@@ -447,42 +413,28 @@ namespace MD102Control
 
         public static AppSettings Load()
         {
-            FilePath = ResolvePath();
-            CarriedOver = false;
+            FilePath = Path.Combine(Folder, FileName);
             AppSettings settings = null;
 
-            if (File.Exists(FilePath))
+            foreach (string path in Candidates(FileName))
             {
+                if (!File.Exists(path)) continue;
                 try
                 {
-                    settings = ReadFile(FilePath);
+                    settings = ReadFile(path);
+                    break;
                 }
                 catch
                 {
-                    // Corrupt file: keep a copy for the user, then try the carry-over copy.
-                    try { File.Copy(FilePath, FilePath + ".broken", true); } catch { }
-                    settings = null;
-                }
-            }
-
-            if (settings == null && !SamePath(FilePath, CarryOverPath) && File.Exists(CarryOverPath))
-            {
-                try
-                {
-                    settings = ReadFile(CarryOverPath);
-                    CarriedOver = true;
-                }
-                catch
-                {
-                    settings = null;
+                    // Corrupt file: keep a copy for the user, then try the other place.
+                    try { File.Copy(path, FilePath + ".broken", true); } catch { }
                 }
             }
 
             if (settings == null) settings = new AppSettings();
             settings.Repair();
 
-            // Write the local file (if it was carried over) and refresh the carry-over copy,
-            // so the copy always matches the version that ran last.
+            // From here on the file in Folder is the newest one.
             if (settings.Initialized) Save(settings);
             return settings;
         }
@@ -496,17 +448,6 @@ namespace MD102Control
             catch
             {
                 // Read-only media etc. The app keeps working with in-memory settings.
-            }
-
-            if (!SamePath(FilePath, CarryOverPath))
-            {
-                try
-                {
-                    WriteFile(settings, CarryOverPath);
-                }
-                catch
-                {
-                }
             }
         }
     }
