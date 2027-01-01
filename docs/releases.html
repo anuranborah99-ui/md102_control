@@ -143,11 +143,45 @@ const fmt = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 
 const releases = [
 {
+  "v": "2.3.1",
+  "time": "22:50",
+  "date": "1 Jan 2027",
+  "assets": [
+    "MD102Control.exe",
+    "MD102Control-v2.3.1.zip",
+    "MD102Control.exe.sha256"
+  ],
+  "status": "latest",
+  "title": "No files left next to the exe",
+  "sum": "Settings and stats are now saved only in `%APPDATA%\\MD102Control`, so an exe on the desktop no longer leaves files there. Your current settings and stats are kept.",
+  "sections": {
+    "Changed": [
+      "`MD102Control.settings.xml` and `MD102Control.stats.xml` are written only to `%APPDATA%\\MD102Control`. Before, they went next to the exe with a copy in `%APPDATA%`.",
+      "Files that older versions left next to the exe are read if they are newer, and never written or deleted. After 2.3.1 has started once they can be deleted by hand.",
+      "The write test next to the exe (`.md102control_write_test`) is gone.",
+      "Running from a USB stick: settings no longer travel with the exe. Use Export and Import."
+    ],
+    "Fixed": [
+      "The app closes when the updater Shelf asks it to (event `Local\\MD102Control.Exit`), so one-click updates restart it.",
+      "`MD102Control.exe.shelf-old`, the old version left behind by an update, is deleted at startup."
+    ],
+    "Files": [
+      "`src/Settings.cs`",
+      "`src/Stats.cs`",
+      "`src/Program.cs`",
+      "`src/TrayApp.cs`",
+      "`src/UI/Pages.cs`",
+      "`tests/storage.ps1` (new)",
+      "`.github/workflows/*.yml`"
+    ]
+  }
+},
+{
   "v": "2.3.0",
   "time": "11:50",
   "date": "4 Dec 2026",
   "assets": ["MD102Control.exe","MD102Control-v2.3.0.zip","MD102Control.exe.sha256"],
-  "status": "latest",
+  "status": "",
   "title": "Traced MD102 drawing, .NET Framework 4.8 targeting, per-monitor DPI",
   "sum": "Toolchain and platform update. The exe still runs on the .NET Framework built into Windows 10/11 with nothing to install, now with 4.8 runtime behaviour, per-monitor DPI and leaner startup.",
   "sections": {

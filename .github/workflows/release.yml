@@ -1,11 +1,12 @@
 name: Release
 
-# Run it from the Actions tab (Run workflow, enter the tag) or push a version tag (v*). It creates the GitHub Release from notes/<tag>.md.
-# If the tag matches the app version in src/TrayApp.cs, MD102Control.exe is
-# built on a Windows runner and attached with a zip and a SHA-256 checksum.
-# Older tags are published as historical releases without binaries.
+# Every push to main publishes the version in src/TrayApp.cs once; nothing happens if that release is already out.
+# It can also be run from the Actions tab (enter the tag) or by pushing a version tag (v*).
+# The notes come from notes/<tag>.md. If the tag matches the app version, MD102Control.exe is built, tested
+# and attached with a zip and a SHA-256 checksum. Older tags become historical releases without binaries.
 on:
   push:
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
     inputs:
@@ -19,47 +20,73 @@ permissions:
 concurrency:
   group: release-${{ github.event.inputs.tag || github.ref_name }}
 
+env:
+  GH_TOKEN: ${{ github.token }}
+
 jobs:
   release:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
 
-      - name: Create release
+      - name: Pick the version
         id: rel
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          ASKED: ${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
         run: |
-          V="${TAG#v}"
           APP=$(grep -oE 'Version *= *"[0-9.]+"' src/TrayApp.cs | grep -oE '[0-9.]+' | head -1)
-          TITLE=$(python -c "import json;print(next(r['title'] for r in json.load(open('notes/releases.json')) if r['v']=='$V'))" 2>/dev/null || echo "")
+          TAG="${ASKED:-v$APP}"
+          V="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [ -z "$ASKED" ] && gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx 'MD102Control.exe'; then
+            echo "$TAG is already published."; exit 0
+          fi
+          TITLE=$(PYTHONUTF8=1 python -c "import json;print(next(r['title'] for r in json.load(open('notes/releases.json')) if r['v']=='$V'))" 2>/dev/null | tr -d '\r' || echo "")
+          echo "title=MD102 Control $V${TITLE:+ - $TITLE}" >> "$GITHUB_OUTPUT"
           cp "notes/$TAG.md" notes.md 2>/dev/null || echo "Release $V" > notes.md
           if [ "$V" = "$APP" ]; then
-            echo "build=true" >> "$GITHUB_OUTPUT"; LATEST=--latest
+            echo "kind=app" >> "$GITHUB_OUTPUT"
           else
-            echo "build=false" >> "$GITHUB_OUTPUT"; LATEST=--latest=false
+            echo "kind=history" >> "$GITHUB_OUTPUT"
             printf '\n---\n_Historical release notes. This tag points at the first public commit; download the [latest release](https://github.com/%s/releases/latest) to use the app._\n' "$GITHUB_REPOSITORY" >> notes.md
-          fi
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "MD102 Control $V${TITLE:+ - $TITLE}" --notes-file notes.md $LATEST
           fi
 
       - name: Build portable exe
-        if: steps.rel.outputs.build == 'true'
+        if: steps.rel.outputs.kind == 'app'
         shell: cmd
         run: build.bat nopause
 
-      - name: Package and attach
-        if: steps.rel.outputs.build == 'true'
+      - name: Check that it leaves nothing next to the exe
+        if: steps.rel.outputs.kind == 'app'
+        shell: powershell
+        timeout-minutes: 5
+        run: ./tests/storage.ps1
+
+      - name: Package
+        if: steps.rel.outputs.kind == 'app'
         shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          TAG: ${{ steps.rel.outputs.tag }}
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item dist\MD102Control.exe out\
           Compress-Archive -Path dist\MD102Control.exe, README.md, LICENSE, CHANGELOG.md -DestinationPath "out\MD102Control-$env:TAG.zip"
           (Get-FileHash out\MD102Control.exe -Algorithm SHA256).Hash + "  MD102Control.exe" | Out-File -Encoding ascii out\MD102Control.exe.sha256
-          gh release upload $env:TAG (Get-ChildItem out).FullName --clobber
+
+      # Files go up together with the release, so an updater never sees it without the exe.
+      - name: Publish
+        if: steps.rel.outputs.kind != ''
+        shell: bash
+        env:
+          TAG: ${{ steps.rel.outputs.tag }}
+          TITLE: ${{ steps.rel.outputs.title }}
+          KIND: ${{ steps.rel.outputs.kind }}
+        run: |
+          LATEST=--latest=false; FILES=()
+          if [ "$KIND" = app ]; then LATEST=--latest; FILES=(out/*); fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            if [ "$KIND" = app ]; then gh release upload "$TAG" "${FILES[@]}" --clobber; fi
+          else
+            gh release create "$TAG" "${FILES[@]}" --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md $LATEST
+          fi

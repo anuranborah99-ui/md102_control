@@ -14,7 +14,7 @@ namespace MD102Control
     {
         const string MutexName = "MD102Control_SingleInstance_v1";
         const string ShowEventName = "MD102Control_ShowWindow_v1";
-        const string ExitEventName = "MD102Control_Exit_v1";
+        const string ExitEventName = @"Local\MD102Control.Exit"; // Shelf, the updater, sets this one too
         static TrayApp current;
 
         [STAThread]
@@ -63,9 +63,32 @@ namespace MD102Control
                 using (EventWaitHandle exitSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ExitEventName))
                 {
                     current = new TrayApp(startHidden, showSignal, exitSignal);
+                    ThreadPool.QueueUserWorkItem(delegate { RemoveReplacedExe(); });
                     wpf.Run();
                 }
                 GC.KeepAlive(mutex);
+            }
+        }
+
+        /// <summary>
+        /// Shelf renames the old exe to "MD102Control.exe.shelf-old" while updating. It stays behind when
+        /// the old version was slow to close, so delete it once that version is gone.
+        /// </summary>
+        static void RemoveReplacedExe()
+        {
+            string exe = System.Windows.Forms.Application.ExecutablePath;
+            for (int attempt = 0; attempt < 5; attempt++)
+            {
+                try
+                {
+                    foreach (string old in Directory.GetFiles(Path.GetDirectoryName(exe), Path.GetFileName(exe) + ".shelf-old*"))
+                        File.Delete(old);
+                    return;
+                }
+                catch
+                {
+                    Thread.Sleep(2000); // still closing
+                }
             }
         }
 

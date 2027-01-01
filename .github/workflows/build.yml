@@ -16,6 +16,11 @@ jobs:
         shell: cmd
         run: build.bat nopause
 
+      - name: Check that it leaves nothing next to the exe
+        shell: powershell
+        timeout-minutes: 5
+        run: ./tests/storage.ps1
+
       - name: Upload MD102Control.exe
         uses: actions/upload-artifact@v7
         with:

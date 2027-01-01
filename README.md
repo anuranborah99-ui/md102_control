@@ -58,7 +58,7 @@ Windows 10/11 already includes the C# compiler this project needs (.NET Framewor
 
 ### How releases are built
 
-`.github/workflows/build.yml` builds the exe on every push (download it from **Actions** → run → **Artifacts**). To publish a version, write `notes/vX.Y.Z.md`, bump `Version` in `src/TrayApp.cs` and `src/AssemblyInfo.cs`, then run **Actions → Release → Run workflow** with the tag (or push the tag). `.github/workflows/release.yml` creates the release and attaches `MD102Control.exe`, `MD102Control-vX.Y.Z.zip` and `MD102Control.exe.sha256` to that release. See [CHANGELOG.md](CHANGELOG.md) for every version.
+`.github/workflows/build.yml` builds the exe on every push (download it from **Actions** → run → **Artifacts**). To publish a version, write `notes/vX.Y.Z.md`, bump `Version` in `src/TrayApp.cs` and `src/AssemblyInfo.cs`, and add it to `notes/releases.json`, `docs/releases.html` and `CHANGELOG.md`. Merging that to `main` publishes the version by itself: `.github/workflows/release.yml` tests the exe, creates the release and attaches `MD102Control.exe`, `MD102Control-vX.Y.Z.zip` and `MD102Control.exe.sha256` to that release. See [CHANGELOG.md](CHANGELOG.md) for every version.
 
 > Windows SmartScreen may warn about an unsigned app the first time. Click **More info → Run anyway**. That's normal for a self-built exe.
 
@@ -76,7 +76,7 @@ Windows 10/11 already includes the C# compiler this project needs (.NET Framewor
 
 ## Updating
 
-Your settings carry over automatically. Every time they're saved, a copy also goes to `%APPDATA%\MD102Control`. When a new version of `MD102Control.exe` starts in a folder that has no settings file yet, it picks up that copy and shows "Your settings from the previous version were carried over".
+Your settings and stats carry over automatically: they're in `%APPDATA%\MD102Control`, so it doesn't matter where the exe is. Versions up to 2.3.0 also saved them next to the exe. 2.3.1 and later read those old files if they are newer, and never write there. Once 2.3.1 has started, you can delete `MD102Control.settings.xml` and `MD102Control.stats.xml` next to the exe.
 
 So, to update:
 
@@ -88,13 +88,13 @@ To move settings to another PC, use **About → Export settings…** and **Impor
 
 ## Portable: what it touches
 
-- **Settings:** `MD102Control.settings.xml` next to the exe (or `%APPDATA%\MD102Control` if that folder is read-only), plus a carry-over copy in `%APPDATA%\MD102Control` for updates.
+- **Settings:** `MD102Control.settings.xml` in `%APPDATA%\MD102Control`. Nothing is written next to the exe. Moving to another PC or running from a USB stick? Use Export and Import.
 - **Windows mouse settings:** changed only for the current sign-in and put back when you exit (you can turn that off on the General tab). The one exception is *lines per wheel notch*: it's saved the same way the Windows Settings app saves it, because Chrome, Edge and Windows 11 apps ignore it otherwise. It's still put back to your original value when you exit.
 - **Registry:** only if you tick *Start with Windows* (one value under `HKCU\…\Run`). If you move the exe, the entry follows it the next time the app runs.
-- **Stats:** `MD102Control.stats.xml` next to the settings (counts only: clicks per button, notches, distance, actions, app names, daily battery %). Turn off or reset on the General page.
+- **Stats:** `MD102Control.stats.xml` in the same folder (counts only: clicks per button, notches, distance, actions, app names, daily battery %). Turn off or reset on the General page.
 - **Errors:** logged to `%TEMP%\MD102Control-error.log`.
 
-To remove it: untick *Start with Windows*, exit, delete the exe and its settings file, and delete the `%APPDATA%\MD102Control` folder.
+To remove it: untick *Start with Windows*, exit, delete the exe, and delete the `%APPDATA%\MD102Control` folder.
 
 ## The mouse's light
 
@@ -118,7 +118,7 @@ Plain C# 5 + WPF (window) and WinForms (tray icon) on .NET Framework 4.8, so it 
 | `src/WindowsMouse.cs` | `SystemParametersInfo` get/set (speed, acceleration, scroll lines, swap, double-click, ClickLock, Ctrl-locate), snapshot/restore, start-with-Windows |
 | `src/Battery.cs` | Reads the Bluetooth battery level Windows stores on the device (`DEVPKEY_Bluetooth_Battery`) via SetupAPI |
 | `src/ForegroundWatcher.cs` | Watches which app is in front (`SetWinEventHook`), for the "where you click most" stat |
-| `src/Settings.cs` | Settings model (XML) and portable storage |
+| `src/Settings.cs` | Settings model (XML) and where it is saved |
 | `src/MainForm.cs` | The settings window, built in code |
 | `src/TrayApp.cs` | Tray icon, applying settings, battery polling, glue |
 
