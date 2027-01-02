@@ -20,6 +20,7 @@ namespace MD102Control
         [STAThread]
         static void Main(string[] args)
         {
+            Guard.Start();
             bool startHidden = false;
             bool exitRequest = false;
             foreach (string a in args)
