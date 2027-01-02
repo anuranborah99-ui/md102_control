@@ -2,6 +2,29 @@
 
 All notable changes to MD102 Control. Newest first.
 
+## [2.3.2] - 2027-01-02 - Safer imports and planted files
+
+Security update. Importing a settings file now shows which programs it would open, and files placed next to the exe can no longer get into the app.
+
+### Security
+
+- **Import** lists every program, file and website that buttons and gestures in the file would open, before anything is replaced.
+- A file named like a Windows library and placed next to the exe is no longer loaded into the app.
+- Settings and stats that versions before 2.3.1 left next to the exe are taken over once. After that, a settings file that turns up there is ignored.
+- Settings files cannot refer to other files or addresses.
+- GitHub signs a record of each build, so a download can be checked. See `SECURITY.md`.
+
+### Files
+
+- `src/Guard.cs` (new)
+- `src/Settings.cs`
+- `src/Stats.cs`
+- `src/Program.cs`
+- `src/UI/Pages.cs`
+- `tests/storage.ps1`
+- `SECURITY.md` (new)
+- `.github/workflows/*.yml`
+
 ## [2.3.1] - 2027-01-01 - No files left next to the exe
 
 Settings and stats are now saved only in `%APPDATA%\MD102Control`, so an exe on the desktop no longer leaves files there. Your current settings and stats are kept.

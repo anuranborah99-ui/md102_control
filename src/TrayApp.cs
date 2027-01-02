@@ -13,7 +13,7 @@ namespace MD102Control
 {
     internal sealed class TrayApp
     {
-        public const string Version = "2.3.1";
+        public const string Version = "2.3.2";
 
         public readonly AppSettings Settings;
         public readonly MouseSnapshot Original;

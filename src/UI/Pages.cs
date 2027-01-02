@@ -493,7 +493,7 @@ namespace MD102Control
             import.Margin = new Thickness(8, 0, 0, 0);
             Button folder = Ui.Btn("Open folder", Ui.Kind.Text, delegate
             {
-                try { Process.Start("explorer.exe", "/select,\"" + app.SettingsPath + "\""); } catch { }
+                try { Process.Start(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "/select,\"" + app.SettingsPath + "\""); } catch { }
             });
             folder.Margin = new Thickness(8, 0, 0, 0);
             s.Children.Add(Ui.Row("Back up or move your settings", app.SettingsPath, Ui.HStack(export, import, folder)));
@@ -534,7 +534,13 @@ namespace MD102Control
                 Info("That file isn't a valid MD102 Control settings file.\n\n" + ex.Message);
                 return;
             }
-            if (!Confirm("Replace all your current settings with the ones in this file?")) return;
+            System.Collections.Generic.List<string> programs = imported.Programs();
+            string opens = "";
+            for (int i = 0; i < programs.Count && i < 10; i++) opens += "\n\u2022 " + (programs[i].Length > 150 ? programs[i].Substring(0, 150) + "..." : programs[i]);
+            if (programs.Count > 10) opens += "\n\u2022 and " + (programs.Count - 10) + " more";
+            if (!Confirm("Replace all your current settings with the ones in this file?" + (opens == "" ? "" :
+                "\n\nButtons and gestures in it open these. Only continue if you know them:\n" + opens))) return;
+            imported.OldFolderRead = true;
             app.ReplaceSettings(imported);
             SyncEnabled();
             Navigate(page);

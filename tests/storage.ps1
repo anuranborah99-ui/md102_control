@@ -64,4 +64,10 @@ Start-App; [void](Stop-App)
 Check "only the exe is in its folder ($(Names))" ((Names) -eq 'MD102Control.exe')
 Check "settings were kept (double-click $(Speed "$data\MD102Control.settings.xml") ms, set to 432)" ((Speed "$data\MD102Control.settings.xml") -eq '432')
 
+'-- A settings file that turns up next to the exe later'
+(Get-Content "$data\MD102Control.settings.xml" -Raw) -replace '<DoubleClickTime>\d+<', '<DoubleClickTime>999<' | Set-Content "$work\MD102Control.settings.xml" -Encoding utf8
+(Get-Item "$work\MD102Control.settings.xml").LastWriteTime = (Get-Date).AddMinutes(5)
+Start-App; [void](Stop-App)
+Check "it is ignored (double-click $(Speed "$data\MD102Control.settings.xml") ms, not 999)" ((Speed "$data\MD102Control.settings.xml") -eq '432')
+
 if ($failed) { throw "$failed checks failed." }

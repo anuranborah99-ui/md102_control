@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Windows.Forms;
+using System.Xml;
 using System.Xml.Serialization;
 
 namespace MD102Control
@@ -303,6 +304,8 @@ namespace MD102Control
         public int Version = 1;
         public bool Initialized = false;
         public bool Enabled = true;
+        /// <summary>Files an old version left next to the exe were taken over once (2.3.2+). They are not read again.</summary>
+        public bool OldFolderRead = false;
 
         // Global (all profiles)
         public bool SwapButtons = false;
@@ -336,6 +339,19 @@ namespace MD102Control
         public Profile Default
         {
             get { return Profiles[0]; }
+        }
+
+        /// <summary>Every program, file or website the buttons and gestures in these settings open.</summary>
+        internal List<string> Programs()
+        {
+            List<string> found = new List<string>();
+            foreach (Profile p in Profiles)
+                foreach (System.Reflection.FieldInfo f in typeof(Profile).GetFields())
+                {
+                    ActionBinding b = f.GetValue(p) as ActionBinding;
+                    if (b != null && b.Type == ActionType.RunProgram && !string.IsNullOrEmpty(b.Param) && !found.Contains(b.Param)) found.Add(b.Param);
+                }
+            return found;
         }
 
         internal void Repair()
@@ -375,11 +391,14 @@ namespace MD102Control
 
         /// <summary>
         /// Versions up to 2.3.0 saved next to the exe and kept a copy in Folder. Returns both places,
-        /// newest first, so nothing is lost if only one of them was written. The old file is only read.
+        /// newest first, so nothing is lost if only one of them was written. The old file is only read, and only
+        /// until it was taken over once: after that, a settings file that turns up next to the exe is not ours.
         /// </summary>
         public static string[] Candidates(string fileName)
         {
             string current = Path.Combine(Folder, fileName);
+            if (oldFolderRead == null) oldFolderRead = TakenOver();
+            if (oldFolderRead.Value) return new string[] { current };
             string old = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), fileName);
             // A missing file counts as the year 1601.
             return File.GetLastWriteTimeUtc(old) > File.GetLastWriteTimeUtc(current)
@@ -387,11 +406,27 @@ namespace MD102Control
                 : new string[] { current, old };
         }
 
+        static bool? oldFolderRead;    // as it was when the app started
+
+        static bool TakenOver()
+        {
+            try { string f = Path.Combine(Folder, FileName); return File.Exists(f) && ReadFile(f).OldFolderRead; }
+            catch { return false; }
+        }
+
+        /// <summary>A reader that never follows references out of the file.</summary>
+        public static XmlReader Reader(Stream s)
+        {
+            XmlReaderSettings o = new XmlReaderSettings(); o.DtdProcessing = DtdProcessing.Prohibit; o.XmlResolver = null;
+            return XmlReader.Create(s, o);
+        }
+
         public static AppSettings ReadFile(string path)
         {
             using (FileStream fs = File.OpenRead(path))
+            using (XmlReader r = Reader(fs))
             {
-                AppSettings s = (AppSettings)Serializer.Deserialize(fs);
+                AppSettings s = (AppSettings)Serializer.Deserialize(r);
                 if (s == null) throw new InvalidDataException("Empty settings file.");
                 s.Repair();
                 return s;
@@ -433,6 +468,7 @@ namespace MD102Control
 
             if (settings == null) settings = new AppSettings();
             settings.Repair();
+            settings.OldFolderRead = true;
 
             // From here on the file in Folder is the newest one.
             if (settings.Initialized) Save(settings);

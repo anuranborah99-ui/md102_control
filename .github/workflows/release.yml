@@ -16,6 +16,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 concurrency:
   group: release-${{ github.event.inputs.tag || github.ref_name }}
@@ -27,7 +29,7 @@ jobs:
   release:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Pick the version
         id: rel
@@ -74,6 +76,12 @@ jobs:
           Compress-Archive -Path dist\MD102Control.exe, README.md, LICENSE, CHANGELOG.md -DestinationPath "out\MD102Control-$env:TAG.zip"
           (Get-FileHash out\MD102Control.exe -Algorithm SHA256).Hash + "  MD102Control.exe" | Out-File -Encoding ascii out\MD102Control.exe.sha256
 
+      # A signed record that these files were built here, from this commit.
+      - uses: actions/attest-build-provenance@43d14bc2b83dec42d39ecae14e916627a18bb661 # v3
+        if: steps.rel.outputs.kind == 'app'
+        with:
+          subject-path: out/*
+
       # Files go up together with the release, so an updater never sees it without the exe.
       - name: Publish
         if: steps.rel.outputs.kind != ''
@@ -86,7 +94,7 @@ jobs:
           LATEST=--latest=false; FILES=()
           if [ "$KIND" = app ]; then LATEST=--latest; FILES=(out/*); fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            if [ "$KIND" = app ]; then gh release upload "$TAG" "${FILES[@]}" --clobber; fi
+            if [ "$KIND" = app ]; then gh release upload "$TAG" "${FILES[@]}"; fi
           else
             gh release create "$TAG" "${FILES[@]}" --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md $LATEST
           fi

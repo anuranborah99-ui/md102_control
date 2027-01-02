@@ -447,8 +447,9 @@ namespace MD102Control
                 {
                     if (!File.Exists(path)) continue;
                     using (FileStream fs = File.OpenRead(path))
+                    using (System.Xml.XmlReader r = SettingsStore.Reader(fs))
                     {
-                        StatsData d = (StatsData)Serializer.Deserialize(fs);
+                        StatsData d = (StatsData)Serializer.Deserialize(r);
                         if (d != null)
                         {
                             d.Repair();
