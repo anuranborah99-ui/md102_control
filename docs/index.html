@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MD102 Control: free app for the ASUS Wireless Mouse MD102</title>
-<meta name="description" content="Free, open-source, portable Windows 11 app for the ASUS Wireless Mouse MD102: button remapping, gestures, sideways scrolling everywhere (including Excel and Word), smooth scrolling, battery and usage stats.">
+<meta name="description" content="Free and open-source Windows app for the ASUS Wireless Mouse MD102: buttons, gestures, scrolling, pointer and battery level.">
 <style>
 :root{color-scheme:dark;
 --bg:#0f1115;--surf:#171a21;--surf2:#1e222b;--line:#2c313c;--ink:#e6e8ee;--muted:#9aa1ad;
@@ -56,6 +56,8 @@ ol.steps li::before{content:counter(s);width:44px;height:44px;border-radius:50%;
 ol.steps b{display:block;margin-bottom:2px}
 ol.steps span{color:var(--muted);font-size:15px}
 .cant li{margin:8px 0;color:var(--muted)}.cant b{color:var(--ink)}
+.shot{display:block;width:100%;height:auto}
+h2.next{margin-top:64px}
 footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--muted);font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between}
 </style>
@@ -64,6 +66,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between}
 <nav class="top"><div class="wrap">
   <a class="brand" href="#"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a8c7fa" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 6.5v3.5"/></svg></i>MD102 Control</a>
   <a class="l h" href="#features">Features</a>
+  <a class="l h" href="#pictures">Pictures</a>
   <a class="l h" href="#install">Install</a>
   <a class="l" href="releases.html">Releases</a>
   <a class="l" href="https://github.com/anuranborah99-ui/md102_control">GitHub</a>
@@ -71,9 +74,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between}
 
 <header class="hero"><div class="wrap">
   <div>
-    <div class="eyebrow">Free · open source · portable</div>
-    <h1>The missing app for the ASUS MD102 mouse</h1>
-    <p class="lede">ASUS ships no software for the Wireless Mouse MD102. MD102 Control adds it: remap every button, scroll sideways in every app (Excel and Word too), smooth or reversed scrolling, gestures, battery level and usage stats. One small exe for Windows 11, nothing to install.</p>
+    <h1>A settings app for the ASUS MD102 mouse</h1>
+    <p class="lede">ASUS has no settings app for the Wireless Mouse MD102. MD102 Control adds one. It changes what the buttons do, adjusts scrolling and the pointer, and shows the battery level. It is free, open source and one file with no installer.</p>
     <div class="cta">
       <a class="btn f" href="https://github.com/anuranborah99-ui/md102_control/releases/latest/download/MD102Control.exe">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>Download for Windows</a>
@@ -105,52 +107,49 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between}
 </div></header>
 
 <section id="features"><div class="wrap">
-  <h2>Everything the mouse can do, finally configurable</h2>
-  <p class="sub">Settings take effect instantly and are restored when you exit. Every settings page has a test pad where buttons and gestures are shown, never run, so you can try things safely.</p>
+  <h2>What you can change</h2>
+  <p class="sub">Settings apply at once, and Windows goes back to its own mouse settings when you exit. The settings pages have a test pad, where buttons and gestures are shown but not carried out.</p>
   <div class="grid">
-    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg></div><h3>Sideways scrolling everywhere</h3><p>Shift + wheel scrolls left and right in every app, including Excel, Word and PowerPoint through Office's own scroll command. Reverse the direction if you like.</p></div>
-    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/></svg></div><h3>Remap every button</h3><p>Back, Forward, the wheel click and right-hold: about 40 actions, from copy and paste to virtual desktops, media keys, custom shortcuts and launching programs.</p></div>
-    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg></div><h3>Better scrolling</h3><p>Lines per notch, smooth glide, scroll speed from 25 to 1000 %, scroll acceleration, natural (reversed) scrolling and auto-scroll in any app.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg></div><h3>Sideways scrolling</h3><p>Shift + wheel scrolls left and right in every app, including Excel, Word and PowerPoint through Office's own scroll command. Reverse the direction if you like.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/></svg></div><h3>Buttons</h3><p>Back, Forward, the wheel click and right-hold: choose from about 40 actions, such as copy, paste, media keys, a custom shortcut or opening a program.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg></div><h3>Scrolling</h3><p>Lines per notch, smooth glide, scroll speed from 25 to 1000 %, scroll acceleration, natural (reversed) scrolling and auto-scroll in any app.</p></div>
     <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h4l2-6 2 12 2-6h4"/></svg></div><h3>Gestures and long press</h3><p>Hold the wheel and move in any direction for four more actions. Each side button can do something else when held.</p></div>
     <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2M6 10v4M9 10v4"/></svg></div><h3>Battery over Bluetooth</h3><p>Battery percentage in the window and tray, a low-battery warning, and an estimate of the days left.</p></div>
     <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div><h3>Double-click fix and precision</h3><p>Filters the phantom double-clicks of a worn switch, and a hold-to-slow precision mode for fine work.</p></div>
   </div>
 </div></section>
 
-<section><div class="wrap feature">
-  <div>
-    <h2>A home page you can pan around</h2>
-    <p class="sub" style="margin-bottom:0">The Playground is a big canvas of stat cards: clicks per button, switch life used, distance scrolled and travelled, clicks by hour, most-used actions and apps, battery history. Drag to pan, Ctrl + wheel to zoom, drag cards to rearrange. All stats stay on your PC.</p>
-  </div>
-  <div class="pad" aria-label="Example statistics cards">
-    <div class="stat">
-      <div><b>82 %</b><span>Battery · about 41 days left</span></div>
-      <div><b>14,208</b><span>Clicks this week</span></div>
-      <div><b>0.4 %</b><span>Left switch life used</span></div>
-      <div><b>1.9 km</b><span>Pointer travel</span></div>
-    </div>
-    <p class="small" style="margin:12px 2px 0">Example values.</p>
-  </div>
+<section id="pictures"><div class="wrap">
+  <h2>Home page</h2>
+  <p class="sub">The home page counts clicks for each button, scrolling, pointer travel, and the actions and apps you use most. Cards can be moved and hidden. The counts stay on your PC.</p>
+  <img class="shot" src="images/playground.webp" width="2000" height="1158" loading="lazy" alt="The home page with cards for clicks, scrolling, travel, actions and apps">
+  <h2 class="next">Scrolling and pointer</h2>
+  <p class="sub">Smooth scrolling, speed from 25% to 1000%, acceleration and reverse direction. Pointer speed and a slower precision mode for fine work.</p>
+  <img class="shot" src="images/settings.webp" width="2000" height="1200" loading="lazy" alt="The Scrolling and Pointer pages, each with a test pad">
+  <h2 class="next">Battery</h2>
+  <p class="sub">The level, the days left and a warning when it is low. This needs a Bluetooth connection.</p>
+  <img class="shot" src="images/battery.webp" width="2000" height="1158" loading="lazy" alt="The battery page with the level, days left and history">
+  <p class="small">Pictures of the real app with sample counts.</p>
 </div></section>
 
 <section id="install"><div class="wrap">
-  <h2>Up and running in a minute</h2>
-  <p class="sub">No installer, no admin rights, no account. Settings are saved in your Windows profile, not next to the exe, so your desktop stays clean and they carry over when you update.</p>
+  <h2>Install</h2>
+  <p class="sub">There is no installer, and it needs no administrator rights. Settings are saved in your Windows profile, so they stay when you update.</p>
   <ol class="steps">
     <li><div><b>Download MD102Control.exe</b><span>From the <a href="https://github.com/anuranborah99-ui/md102_control/releases/latest">latest release</a>. Put it anywhere: Desktop, a tools folder, a USB stick.</span></div></li>
-    <li><div><b>Run it</b><span>SmartScreen may warn about an unsigned app the first time: click <b>More info → Run anyway</b>. The app lives in the tray.</span></div></li>
+    <li><div><b>Run it</b><span>Windows may warn that the app is not signed. Choose More info, then Run anyway. The app runs in the tray.</span></div></li>
     <li><div><b>Pair the MD102 over Bluetooth</b><span>Battery level needs Bluetooth; everything else also works with the USB dongle.</span></div></li>
     <li><div><b>Prefer to build it yourself?</b><span>Clone the repo and double-click <code>build.bat</code>. It uses the C# compiler that ships with Windows.</span></div></li>
   </ol>
 </div></section>
 
 <section><div class="wrap">
-  <h2>What it can't do</h2>
+  <h2>Limits</h2>
   <ul class="cant">
-    <li><b>Change DPI from the PC.</b> The MD102 keeps DPI (800 / 1000 / 1600) inside the mouse. Hold the left button and the wheel together for 3 seconds to cycle it.</li>
-    <li><b>Battery over the USB dongle.</b> The level is only reported over Bluetooth.</li>
-    <li><b>Only affect the MD102.</b> Windows doesn't say which mouse sent an event, so settings apply to every mouse and touchpad.</li>
-    <li><b>Control admin windows</b> unless MD102 Control is also run as administrator.</li>
+    <li><b>DPI cannot be changed from the PC.</b> The MD102 keeps DPI (800 / 1000 / 1600) inside the mouse. Hold the left button and the wheel together for 3 seconds to cycle it.</li>
+    <li><b>No battery level over the USB dongle.</b> The mouse only reports it over Bluetooth.</li>
+    <li><b>Settings affect every mouse.</b> Windows does not tell apps which mouse was used. Touchpads are affected too.</li>
+    <li><b>Apps that run as administrator are not affected</b> unless MD102 Control is also run as administrator.</li>
   </ul>
   <p class="small">Something not working? See <a href="releases.html#troubleshooting">troubleshooting</a> or <a href="https://github.com/anuranborah99-ui/md102_control/issues">open an issue</a>.</p>
 </div></section>
